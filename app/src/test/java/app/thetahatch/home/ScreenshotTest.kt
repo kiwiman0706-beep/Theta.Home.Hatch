@@ -1132,6 +1132,21 @@ class ScreenshotTest {
     @Config(qualifiers = "w904dp-h1104dp-xhdpi")
     fun gazeeMain() = themeShots("gazee")
 
+    /** タイムラインのタブ：種類と期間の札（写真が無いときは案内）。 */
+    @Test
+    @Config(qualifiers = "w360dp-h860dp-xxhdpi")
+    fun timelineTab() {
+        launch()
+        compose.waitForIdle()
+        var id = ""
+        scenario!!.onActivity { a -> val m = (a.application as HomeApp).model; id = m.addBoardTab("timeline").first.id; m.toggle(id) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("7 日").assertExists()
+        compose.onNodeWithText("写真").assertExists()
+        shot("timeline-tab")
+    }
+
     /** テーマの絵：作ったボタンの絵柄（ここでは見本の赤い丸）が、線の記号の代わりに出る。 */
     @Test
     @Config(qualifiers = "w360dp-h860dp-xxhdpi")

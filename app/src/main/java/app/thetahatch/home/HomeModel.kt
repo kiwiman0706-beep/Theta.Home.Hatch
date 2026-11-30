@@ -1,6 +1,7 @@
 package app.thetahatch.home
 
 import app.thetahatch.home.drive.Gmail
+import app.thetahatch.home.data.TimelineKind
 import app.thetahatch.home.data.PeopleLinks
 import app.thetahatch.home.data.LineLink
 import app.thetahatch.home.data.FavPerson
@@ -352,6 +353,20 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** Hatch の一覧で目立たせるアプリ（ほかのアプリの「更新する」から来たとき）。 */
     var hatchFocus by mutableStateOf<String?>(null)
     var hubMobile by mutableStateOf(store.hubMobile); private set
+
+    /** タイムライン：出す種類（覚える）と期間（3 日・7 日）。 */
+    var timelineKinds by mutableStateOf(
+        store.prefs.getStringSet("timelineKinds", null)?.mapNotNull { k -> runCatching { TimelineKind.valueOf(k) }.getOrNull() }?.toSet()
+            ?: TimelineKind.entries.toSet(),
+    ); private set
+    var timelineDays by mutableStateOf(store.prefs.getInt("timelineDays", 3)); private set
+
+    fun toggleTimelineKind(k: TimelineKind) {
+        timelineKinds = if (k in timelineKinds) timelineKinds - k else timelineKinds + k
+        store.prefs.edit().putStringSet("timelineKinds", timelineKinds.map { it.name }.toSet()).apply()
+    }
+
+    fun changeTimelineDays(d: Int) { timelineDays = d; store.prefs.edit().putInt("timelineDays", d).apply() }
     private var hatchCheckedAt = 0L
     /** ホームに戻ったときに増える（棚など、ほかのアプリの中身を読み直すきっかけ）。 */
     var resumeTick by mutableStateOf(0)
@@ -866,6 +881,7 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
             TabKind.CAPTURE -> "CAMERA"
             TabKind.HATCH -> "HATCH"
             TabKind.MUSIC -> "MUSIC"
+            TabKind.TIMELINE -> "CLOCK"
             TabKind.WEB -> "GLOBE"
             TabKind.FILE -> "FILE"
             else -> "GRID"

@@ -34,6 +34,8 @@ enum class TabKind(val group: Int, val defaultLabel: String, val key: Char?) {
     FILE(1, "FILE", null),
     /** ふつうのタブ：ウィジェット・フォルダ・ファイル・ページを好きな数だけ縦に並べる（[BoardItem]）。 */
     BOARD(1, "BOARD", null),
+    /** 作ったもの・起きたことを、ここ数日分だけ時系列に（写真・動画など）。 */
+    TIMELINE(1, "TIMELINE", 'T'),
 }
 
 /** folderUri は端末のフォルダ（SAF のツリー URI）か、NAS のフォルダ（"nas:" ＋ パス）。 */
@@ -131,7 +133,7 @@ data class BoardItem(
         val PANELS = mapOf(
             "calendar" to TabKind.CALENDAR, "mail" to TabKind.MAIL, "line" to TabKind.LINE, "people" to TabKind.PEOPLE,
             "links" to TabKind.BOOKMARKS, "clip" to TabKind.CLIP, "capture" to TabKind.CAPTURE, "hatch" to TabKind.HATCH,
-            "music" to TabKind.MUSIC,
+            "music" to TabKind.MUSIC, "timeline" to TabKind.TIMELINE,
         )
 
         /** 元のタブの種類から、置くものの種類へ。 */
