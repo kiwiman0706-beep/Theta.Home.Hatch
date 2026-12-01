@@ -353,9 +353,9 @@ private fun LcdClock(d: Date, big: Boolean) {
 @Composable
 private fun SoftClock(d: Date, big: Boolean) {
     val p = LocalPalette.current
-    val shape = RoundedCornerShape(p.radius)
+    val shape = cardShape(p)
     Column(
-        Modifier.popShadow(p, shape).clip(shape).background(p.cardBg).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.popShadow(p, shape).clip(shape).background(p.cardBg).agencyFrame(p, shape).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(SimpleDateFormat("HH:mm", Locale.US).format(d), color = p.fg, fontSize = if (big) 64.sp else 50.sp, fontWeight = FontWeight.Bold, lineHeight = if (big) 68.sp else 54.sp, letterSpacing = 2.sp)
@@ -427,7 +427,7 @@ internal fun SearchRow(model: HomeModel, leading: (@Composable () -> Unit)? = nu
         val voice = rememberVoice(onPartial = { model.query = it }, onFinal = { model.query = it.first() })
         Field(
             model.query, { model.query = it }, "検索", Modifier.weight(1f).focusRequester(focus),
-            leading = { GlyphIcon(Glyph.SEARCH, p.accent) },
+            leading = { GlyphIcon(Glyph.SEARCH, p.accent, artSize = 28.dp) },
             trailing = {
                 Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -437,12 +437,12 @@ internal fun SearchRow(model: HomeModel, leading: (@Composable () -> Unit)? = nu
                             onLongClick = { model.webSearch("", voice = true, start = actions.start) },
                             onLongClickLabel = "Google の音声検索",
                         ) { if (voice.listening) voice.stop() else voice.start() }.semantics { contentDescription = "声で探す（長押しで Google の音声検索）" },
-                    ) { GlyphIcon(Glyph.MIC, if (voice.listening) p.accent else p.muted) }
+                    ) { GlyphIcon(Glyph.MIC, if (voice.listening) p.accent else p.muted, artSize = 28.dp) }
                     Box(
                         Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Google で検索") {
                             model.webSearch(model.query, start = actions.start)
                         }.semantics { contentDescription = "Google で検索" },
-                    ) { GlyphIcon(Glyph.GLOBE, p.muted) }
+                    ) { GlyphIcon(Glyph.GLOBE, p.muted, artSize = 28.dp) }
                 }
             },
             onSearch = { model.webSearch(model.query, start = actions.start) },
@@ -452,7 +452,7 @@ internal fun SearchRow(model: HomeModel, leading: (@Composable () -> Unit)? = nu
                 .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "アプリ", onLongClick = { model.pressApps(long = true) }, onLongClickLabel = "声でアプリを開く") { model.pressApps(long = false) }
                 .semantics { contentDescription = "APPS（Alt+A）" },
             contentAlignment = Alignment.Center,
-        ) { GlyphIcon(Glyph.GRID, if (model.open == model.appsId()) p.accent else p.muted) }
+        ) { GlyphIcon(Glyph.GRID, if (model.open == model.appsId()) p.accent else p.muted, artSize = 30.dp) }
         GlyphButton(Glyph.GEAR, "設定", { model.settingsOpen = true })
     }
 }

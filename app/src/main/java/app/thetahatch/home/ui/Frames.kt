@@ -71,13 +71,15 @@ internal fun SectionFrame(
             if (showBody) Column(Modifier.fillMaxWidth().border(2.dp, p.line).background(p.panel).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { body() }
         }
         "soft", "braun" -> {
-            val shape = RoundedCornerShape(p.radius)
-            Column(Modifier.fillMaxWidth().popShadow(p, shape).clip(shape).background(p.cardBg).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val shape = cardShape(p)
+            Column(Modifier.fillMaxWidth().popShadow(p, shape).clip(shape).background(p.cardBg).agencyFrame(p, shape).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(header.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (p.style == "braun" && glyph == null) Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(p.accent))
                     glyph?.let { GlyphIcon(it, p.accent, HEAD_GLYPH) }
                     // DUSK：見本の部品帳のように、太い英字の見出し
                     if (p.shadow == "glow") Text(code.uppercase(), color = p.fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    // AURUM：金の細長い英字（SYSTEM STATUS のように）
+                    if (p.shadow == "agency") Text(code.uppercase(), color = p.accent, fontSize = 16.sp, fontFamily = Hud.display, letterSpacing = 1.sp)
                     Text(if (p.style == "braun") code else title, color = p.faint, fontSize = 12.sp, letterSpacing = if (p.style == "braun") 1.5.sp else 0.sp,
                         fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     Text(trailing, color = p.faint, fontSize = 12.sp)

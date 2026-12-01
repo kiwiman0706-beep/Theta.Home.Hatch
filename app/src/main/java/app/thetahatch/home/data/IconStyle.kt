@@ -120,8 +120,10 @@ object IconStyle {
             "a faint lilac (#D69BE8) accent, on a dark teal glass background (#2C4346) with a subtle lighter highlight at the top.",
         "note" to "Redraw this app icon as a cute planner sticker: a simple friendly symbol with a thick dark navy (#1F2340) outline, flat pastel fills " +
             "(periwinkle #A9B8F0, mint #A8E6C1, pink #F6B8C8, butter yellow #F7DC8A) and a small white highlight, on a plain white (#FFFFFF) background. Kawaii but tidy.",
-        "aurum" to "Redraw this app icon as a luxurious sci-fi emblem: the symbol in polished gold metal with fine engraved details and a soft bevel, " +
-            "a thin gold rim and a faint blue glow, on a deep navy blue background (#0F1F3D). Elegant, precise, premium.",
+        // Theta OS の SECURED（themes/secured.json の icons.prompt）と同じ頼み方
+        "aurum" to "Redraw this app icon as a premium embossed emblem for a formal, high-security government agency desktop: " +
+            "the app's main motif as a polished gold metal symbol with a subtle bevel, fine engraved edges and soft warm highlights, " +
+            "centered on a deep navy blue velvet background with a faint cool blue glow behind the symbol. Serious and elegant, sci-fi but restrained.",
         "window" to "Redraw this app icon as a cute retro computer icon: chunky shapes with a thick dark brown (#3B2C27) outline, flat fills in orange (#F5A33A), " +
             "periwinkle (#7C8DF2) and pink (#F28DB2), on a cream (#FFF8EA) background.",
     )
@@ -184,7 +186,7 @@ object IconStyle {
         val k = "$family/$name/$version"
         glyphCache.get(k)?.let { return it }
         if (k in glyphMissing) return null
-        val b = glyphFile(context, family, name).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+        val b = glyphFile(context, family, name).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let(::trim)
         if (b == null) glyphMissing += k else glyphCache.put(k, b)
         return b
     }
@@ -192,10 +194,34 @@ object IconStyle {
     /** ボタンの絵柄の頼み方：テーマの画風で、白い地の上に記号を 1 つ（地は後で抜く）。 */
     fun glyphPrompt(theme: String, colors: List<String>, meaning: String): String {
         val style = fullPrompt(theme, colors).substringBefore(FULL_RULES).removePrefix("Redraw this app icon as ")
-            .substringBefore(", on a plain").substringBefore(", on a dark").substringBefore(", on a cream").substringBefore(" Fill the whole")
+            .substringBefore(", on a plain").substringBefore(", on a dark").substringBefore(", on a cream").substringBefore(", on a deep").substringBefore(", centered on").substringBefore(" Fill the whole")
         return "Draw a single small user-interface icon that means: $meaning. Style: $style. " +
             "Put it alone in the center on a pure white (#FFFFFF) background with generous empty margin, no shadow on the background, " +
             "no frame, no tile, no text, no letters. Bold and readable even when shown very small. Output a square 1:1 image."
+    }
+
+    /**
+     * 周りの透明な余白を切り詰める（絵が小さく描かれても、枠いっぱいに出るように）。正方形にそろえ、少しだけ余白を残す。
+     * 透明なところが無い（地を抜けなかった）絵はそのまま。
+     */
+    fun trim(img: Bitmap): Bitmap {
+        val w = img.width
+        val h = img.height
+        val px = IntArray(w * h).also { img.getPixels(it, 0, w, 0, 0, w, h) }
+        var l = w; var t = h; var r = -1; var b = -1
+        for (y in 0 until h) for (x in 0 until w) if (Color.alpha(px[y * w + x]) > 24) {
+            if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y
+        }
+        if (r < 0 || (l == 0 && t == 0 && r == w - 1 && b == h - 1)) return img
+        val side = maxOf(r - l + 1, b - t + 1)
+        val pad = (side * 0.04f).toInt()
+        val out = Bitmap.createBitmap(side + pad * 2, side + pad * 2, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(
+            img, android.graphics.Rect(l, t, r + 1, b + 1),
+            android.graphics.Rect(pad + (side - (r - l + 1)) / 2, pad + (side - (b - t + 1)) / 2, pad + (side - (r - l + 1)) / 2 + (r - l + 1), pad + (side - (b - t + 1)) / 2 + (b - t + 1)),
+            null,
+        )
+        return out
     }
 
     /** 白い地を透明にする（端からつながった白に近い色だけ。絵の中の白は残す）。 */

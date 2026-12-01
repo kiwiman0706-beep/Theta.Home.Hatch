@@ -179,7 +179,7 @@ private fun FilerSection(model: HomeModel, modifier: Modifier, openNasSettings: 
     // 枠は作りに合わせる（ほかの区画と同じ見た目の見出し）
     val shape = if (p.pop) androidx.compose.foundation.shape.RoundedCornerShape(p.radius) else androidx.compose.ui.graphics.RectangleShape
     val framed = when (p.style) {
-        "soft", "braun" -> modifier.popShadow(p, shape).clip(shape).background(p.cardBg)
+        "soft", "braun" -> cardShape(p).let { cs -> modifier.popShadow(p, cs).clip(cs).background(p.cardBg).agencyFrame(p, cs) }
         "gazee" -> modifier.background(p.panel).bevel(p)
         "window", "pop", "note" -> modifier.popShadow(p, shape).clip(shape).background(p.panel).border(lineWidth, p.line, shape)
         "lcd" -> modifier.border(2.dp, p.line).background(p.panel)
@@ -283,7 +283,8 @@ private fun QuickSection(model: HomeModel) {
                 .semantics { contentDescription = desc },
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(glyph, p.onAccent, 24.dp)
+            // テーマの絵柄があれば、台いっぱいに大きく（線の記号は 24dp のまま）
+            GlyphIcon(glyph, p.onAccent, 24.dp, artSize = 46.dp)
             extra?.let { Text(it, color = p.onAccent, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp)) }
         }
     }

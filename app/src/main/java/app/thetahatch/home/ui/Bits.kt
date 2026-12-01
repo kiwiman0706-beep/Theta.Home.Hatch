@@ -244,7 +244,7 @@ enum class Glyph {
 }
 
 @Composable
-fun GlyphIcon(g: Glyph, color: Color, size: Dp = 18.dp) {
+fun GlyphIcon(g: Glyph, color: Color, size: Dp = 18.dp, artSize: Dp? = null) {
     // アイコンが「テーマの絵」で、この記号の絵柄を作ってあれば、それを出す（少し大きめに）
     val look = LocalIconLook.current
     if (look.mode == app.thetahatch.home.data.IconStyle.THEME) {
@@ -255,7 +255,8 @@ fun GlyphIcon(g: Glyph, color: Color, size: Dp = 18.dp) {
         if (art != null) {
             androidx.compose.foundation.Image(
                 art.asImageBitmap(), contentDescription = null,
-                modifier = Modifier.size(size).wrapContentSize(unbounded = true).size(size * 1.3f),
+                // artSize：絵柄があるときの大きさ（すぐ記録のボタンなど、台いっぱいに出したいところ）
+                modifier = Modifier.size(artSize ?: size).wrapContentSize(unbounded = true).size(artSize ?: (size * 1.3f)),
             )
             return
         }

@@ -380,33 +380,33 @@ val GazeePalette = Palette(
 )
 
 /**
- * AURUM：紺と金の操作卓。濃い紺の地の中ほどが明るく、点の地図のような細かい点。
- * 区画は地が透ける紺の台に、金色でぼんやり光る細い縁。見出しは金の英字、書体は計器盤のもの。
+ * AURUM：紺と金の操作卓（Theta OS の SECURED に合わせる：theta-os-by-nix の themes/secured.json）。
+ * 紺のベルベットの地（中ほどが青く明るい）、角を切った紺の台に金のグラデーションの二重の縁と青い光の影、金の英字の見出し。
  */
 val AurumPalette = Palette(
-    bg = Color(0xFF0A1428),
-    panel = Color(0xFF0F1F3D),
-    raised = Color(0xFF16294C),
-    fg = Color(0xFFEDE3C8),
-    muted = Color(0xFFC2B286),
-    faint = Color(0xFF9A957F),
-    line = Color(0xFF7A6634),
-    accent = Color(0xFFD4AF37),
-    onAccent = Color(0xFF0A1428),
-    widget = Color(0xFF6FB2F0),
-    launch = Color(0xFFE6CC85),
-    zebra = Color(0x0DD4AF37),
+    bg = Color(0xFF071330),
+    panel = Color(0xFF0B1A3D),
+    raised = Color(0xFF12264F),
+    fg = Color(0xFFEEE6CF),
+    muted = Color(0xFFAEB7CC),
+    faint = Color(0xFF7884A3),
+    line = Color(0xFF6E5A2E),
+    accent = Color(0xFFD9B45A),
+    onAccent = Color(0xFF071330),
+    widget = Color(0xFF4FA8E8),
+    launch = Color(0xFFE06A4F),
+    zebra = Color(0x0DD9B45A),
     pop = true,
-    accent2 = Color(0xFF6FB2F0),
-    accent3 = Color(0xFF86D3C9),
-    backdrop = "aurum",
+    accent2 = Color(0xFF4FA8E8),
+    accent3 = Color(0xFFB8923A),
+    backdrop = "velvet",
     hazard = 0.dp,
     style = "soft",
-    radius = 8.dp,
+    radius = 3.dp,
     font = "hud",
-    shadow = "glow",
+    shadow = "agency",
     iconShape = "round",
-    card = Color(0xD90F1F3D),
+    card = Color(0xEB0B1A3D),
 )
 
 /** テーマの名前から配色を決める。"system" は端末のダーク・ライトに合わせる。 */
@@ -509,31 +509,40 @@ fun androidx.compose.ui.Modifier.backdrop(p: Palette): androidx.compose.ui.Modif
             y += step
         }
     }
-    // AURUM：中ほどが明るい紺、点の地図のような細かい点、ところどころの星
-    "aurum" -> drawBehind {
+    // AURUM：紺のベルベット。中ほどが青く明るい放射グラデーション（SECURED の grade の色）に、細かい毛並みの粒
+    "velvet" -> drawBehind {
         drawRect(
             androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(Color(0xFF1A3466), Color(0xFF0E1D3A), Color(0xFF060D1C)),
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.32f),
-                radius = maxOf(size.width, size.height) * 0.75f,
+                listOf(Color(0xFF1F4C96), Color(0xFF0E2860), Color(0xFF071330), Color(0xFF020814)),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.38f),
+                radius = maxOf(size.width, size.height) * 0.72f,
             ),
         )
-        val step = 9.dp.toPx()
-        val r = 0.9.dp.toPx()
-        var y = step / 2
+        // 毛並みの粒：決まった並びの細かい明暗（毎回同じ）
+        val step = 2.dp.toPx()
+        var y = 0f
         var row = 0
         while (y < size.height) {
-            var x = step / 2 + (if (row % 2 == 0) 0f else step / 2)
+            var x = 0f
+            var col = 0
             while (x < size.width) {
-                // 地図の陸地のように、ところどころだけ点を打つ（決まった模様）
-                val n = ((x / step).toInt() * 73856093) xor (row * 19349663)
-                if ((n ushr 3) % 5 < 2) drawCircle(Color(0xFF6FB2F0).copy(alpha = 0.10f), r, androidx.compose.ui.geometry.Offset(x, y))
-                if ((n ushr 7) % 97 == 0) drawCircle(Color(0xFFEDE3C8).copy(alpha = 0.55f), r * 1.4f, androidx.compose.ui.geometry.Offset(x, y))
-                x += step
+                val n = (col * 73856093) xor (row * 19349663) xor (col * row * 83492791)
+                when ((n ushr 4) and 15) {
+                    0 -> drawRect(Color.White.copy(alpha = 0.022f), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(step, step))
+                    1, 2 -> drawRect(Color.Black.copy(alpha = 0.06f), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(step, step))
+                }
+                x += step; col++
             }
-            y += step
-            row++
+            y += step; row++
         }
+        // 四隅を暗く（ビネット）
+        drawRect(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(Color.Transparent, Color(0x99020814)),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.45f),
+                radius = maxOf(size.width, size.height) * 0.8f,
+            ),
+        )
     }
     // NOTE：手帳の点の方眼
     "dots" -> drawBehind {
@@ -614,8 +623,35 @@ fun androidx.compose.ui.Modifier.popShadow(p: Palette, shape: androidx.compose.u
         }
         drawOutline(outline, p.accent.copy(alpha = 0.9f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
     }
+    // AURUM：窓の外へ広がる青い光（SECURED の frame.glow）
+    "agency" -> this.drawBehind {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        for (i in 6 downTo 1) {
+            drawOutline(outline, Color(0xFF1E64B4).copy(alpha = 0.06f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = i * 4.dp.toPx()))
+        }
+    }
     else -> this
 }
+
+/** AURUM の台の形：角を切る（SECURED の Chamfer）。ほかは角丸。 */
+fun cardShape(p: Palette): androidx.compose.ui.graphics.Shape =
+    if (p.shadow == "agency") androidx.compose.foundation.shape.CutCornerShape(9.dp) else RoundedCornerShape(p.radius)
+
+/**
+ * AURUM の縁：金のグラデーション（明るい金→金→暗い金、上から下）の線と、内側の細い金の線。地を塗った後に重ねる。
+ * ほかの作りでは何もしない。
+ */
+fun androidx.compose.ui.Modifier.agencyFrame(p: Palette, shape: androidx.compose.ui.graphics.Shape): androidx.compose.ui.Modifier =
+    if (p.shadow != "agency") this else this.drawBehind {
+        val gold = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF6E3A1), Color(0xFFD9B45A), Color(0xFF8A6A2A)))
+        val w = 2.dp.toPx()
+        drawOutline(shape.createOutline(size, layoutDirection, this), gold, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 2))
+        val inset = 4.5.dp.toPx()
+        translate(inset, inset) {
+            val inner = shape.createOutline(androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2), layoutDirection, this)
+            drawOutline(inner, Color(0xFFD9B45A).copy(alpha = 0.35f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+        }
+    }
 
 /** GAZEE の立体的な縁：外に濃い線、内側の左上に白、右下に灰の線。地を塗った後に重ねる。 */
 fun androidx.compose.ui.Modifier.bevel(p: Palette): androidx.compose.ui.Modifier = this.drawBehind {

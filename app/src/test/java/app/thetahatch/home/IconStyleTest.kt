@@ -93,6 +93,14 @@ class IconStyleTest {
         org.junit.Assert.assertTrue(p.contains("a microphone") && p.contains("isometric") && p.contains("#FFFFFF"))
         org.junit.Assert.assertFalse(p.contains("#E9E9E9"))
         org.junit.Assert.assertFalse(p.contains("Redraw this app icon"))
+        // AURUM：紺の地を頼まない（白い地で描いて抜く）
+        val au = IconStyle.glyphPrompt("aurum", listOf("#000000", "#111111", "#222222", "#333333", "#444444"), "a microphone")
+        org.junit.Assert.assertTrue(au.contains("gold") && !au.contains("navy"))
+        // 余白を切り詰める：小さく描かれた丸が、ほぼ枠いっぱいになる
+        val small = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        Canvas(small).drawCircle(50f, 50f, 10f, Paint().apply { color = Color.RED })
+        val t = IconStyle.trim(small)
+        org.junit.Assert.assertTrue(t.width in 20..24)
         // 白い地の中に、白い穴のある黒い輪
         val b = icon(Color.WHITE, Color.BLACK)
         Canvas(b).drawCircle(48f, 48f, 8f, Paint().apply { color = Color.WHITE; isAntiAlias = false })
