@@ -279,7 +279,7 @@ private fun drawerWidth(model: HomeModel, id: String?, layout: Layout, available
 private fun DockedDrawer(model: HomeModel, id: String, width: Dp, available: Dp) {
     if (model.tab(id) == null) return
     val p = LocalPalette.current
-    Box(Modifier.width(width).fillMaxHeight().background(p.panel.copy(alpha = drawerAlpha(model, p)))) {
+    Box(Modifier.width(width).fillMaxHeight().background(drawerBg(model, p))) {
         DrawerFrame(model, id, docked = true)
         WidthHandle(model, id, width, available, Modifier.align(if (LocalRailLeft.current) Alignment.CenterEnd else Alignment.CenterStart))
     }
@@ -363,7 +363,7 @@ private fun Overlay(model: HomeModel, layout: Layout, available: Dp) {
                 Modifier
                     .width(if (shown == SETTINGS) layout.drawerWidth else drawerWidth(model, shown, layout, available))
                     .then(if (small) Modifier.padding(top = 8.dp).wrapContentHeight() else Modifier.fillMaxHeight())
-                    .background(p.panel.copy(alpha = drawerAlpha(model, p)))
+                    .background(drawerBg(model, p))
                     .pointerInput(fromRight) {
                         var total = 0f
                         detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
@@ -919,7 +919,11 @@ fun requestHomeRole(actions: Actions) {
 /** タブ（ドロワー）の背景の濃さ。auto は、台が透けるテーマ（DUSK・AURUM）だけ少し透ける。 */
 internal fun drawerAlpha(model: HomeModel, p: Palette): Float = when (model.drawerGlass) {
     "off" -> 1f
-    "light" -> 0.86f
-    "strong" -> 0.7f
-    else -> if (p.card != androidx.compose.ui.graphics.Color.Unspecified) 0.86f else 1f
+    "light" -> 0.6f
+    "strong" -> 0.45f
+    else -> if (p.card != androidx.compose.ui.graphics.Color.Unspecified) 0.6f else 1f
 }
+
+/** タブ（ドロワー）の地：透けるときはテーマの色ではなく黒の半透明（後ろのぼかしがよく見えるように）。 */
+internal fun drawerBg(model: HomeModel, p: Palette): Color =
+    drawerAlpha(model, p).let { a -> if (a < 1f) Color.Black.copy(alpha = a) else p.panel }
