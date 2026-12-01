@@ -572,6 +572,16 @@ fun androidx.compose.ui.Modifier.backdrop(p: Palette): androidx.compose.ui.Modif
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
 
+/** 透ける設定の濃さ（1 は透けない）。ホームの区画の台を黒の半透明にするのに使う。 */
+val LocalGlass = staticCompositionLocalOf { 1f }
+
+/** 区画の台の色：透けるときは黒の半透明（ドロワーより少し薄め）、ふだんはテーマの台。 */
+val cardFill: Color
+    @Composable @androidx.compose.runtime.ReadOnlyComposable get() {
+        val g = LocalGlass.current
+        return if (g < 1f) Color.Black.copy(alpha = g - 0.18f) else LocalPalette.current.cardBg
+    }
+
 /** ボタン・入力欄の形：HUD は左上を落とした角、POP は少し丸めた角。 */
 val hudShape: androidx.compose.ui.graphics.Shape
     @Composable @androidx.compose.runtime.ReadOnlyComposable get() =

@@ -72,7 +72,7 @@ internal fun SectionFrame(
         }
         "soft", "braun" -> {
             val shape = cardShape(p)
-            Column(Modifier.fillMaxWidth().popShadow(p, shape).clip(shape).background(p.cardBg).agencyFrame(p, shape).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().popShadow(p, shape).clip(shape).background(cardFill).agencyFrame(p, shape).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(header.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (p.style == "braun" && glyph == null) Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(p.accent))
                     glyph?.let { GlyphIcon(it, p.accent, HEAD_GLYPH) }

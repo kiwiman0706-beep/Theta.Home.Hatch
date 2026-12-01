@@ -355,7 +355,7 @@ private fun SoftClock(d: Date, big: Boolean) {
     val p = LocalPalette.current
     val shape = cardShape(p)
     Column(
-        Modifier.popShadow(p, shape).clip(shape).background(p.cardBg).agencyFrame(p, shape).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.popShadow(p, shape).clip(shape).background(cardFill).agencyFrame(p, shape).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(SimpleDateFormat("HH:mm", Locale.US).format(d), color = p.fg, fontSize = if (big) 64.sp else 50.sp, fontWeight = FontWeight.Bold, lineHeight = if (big) 68.sp else 54.sp, letterSpacing = 2.sp)
