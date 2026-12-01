@@ -2,6 +2,8 @@ package app.thetahatch.home
 
 import app.thetahatch.home.drive.Gmail
 import app.thetahatch.home.data.TimelineKind
+import app.thetahatch.home.data.Stickies
+import app.thetahatch.home.data.Sticky
 import app.thetahatch.home.data.PeopleLinks
 import app.thetahatch.home.data.LineLink
 import app.thetahatch.home.data.FavPerson
@@ -354,6 +356,9 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     var hatchFocus by mutableStateOf<String?>(null)
     var hubMobile by mutableStateOf(store.hubMobile); private set
 
+    /** ホーム画面に貼った付箋（MemoHatch から）。 */
+    var stickies by mutableStateOf(Stickies.load(store.prefs)); private set
+
     /** タイムライン：出す種類（覚える）と期間（3 日・7 日）。 */
     var timelineKinds by mutableStateOf(
         store.prefs.getStringSet("timelineKinds", null)?.mapNotNull { k -> runCatching { TimelineKind.valueOf(k) }.getOrNull() }?.toSet()
@@ -389,6 +394,7 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
         refreshHatchInstalled()
         refreshStatus(force = true)
         place(location.removePrefix("tab:"))?.let { showFolder(it, closeDrawer = false) }
+        watchMemoShelf()
     }
 
     fun refreshApps() = io { Apps.load(ctx) }.then { list ->
@@ -903,6 +909,55 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     fun tabWith(type: String): TabSpec? = tabs.firstOrNull { t -> boardItems(t.id).any { it.type == type } }
 
     /** 中身を 1 つ置いたタブを作る。名前は中身の種類から。 */
+    // ---- 付箋（MemoHatch の「メモして貼る」） ----
+
+    fun stick(s: Sticky) {
+        val had = stickies.any { it.id == s.id }
+        putStickies(Stickies.upsert(stickies, s))
+        (ctx as HomeApp).toast(if (had) "付箋を新しくしました" else "ホームに付箋を貼りました")
+        watchMemoShelf()
+    }
+
+    fun unstick(id: String) = putStickies(stickies.filter { it.id != id })
+
+    fun moveSticky(id: String, delta: Int) {
+        val i = stickies.indexOfFirst { it.id == id }
+        val j = (i + delta).coerceIn(0, stickies.lastIndex)
+        if (i < 0 || i == j) return
+        putStickies(stickies.toMutableList().also { it.add(j, it.removeAt(i)) })
+    }
+
+    fun resizeSticky(id: String, size: String) = putStickies(stickies.map { if (it.id == id) it.copy(size = size) else it })
+
+    private fun putStickies(v: List<Sticky>) {
+        stickies = v
+        Stickies.save(store.prefs, v)
+    }
+
+    /** 付箋の中身を MemoHatch の棚から新しくする（棚から消えたものは薄く）。 */
+    fun refreshStickies() {
+        if (stickies.isEmpty()) return
+        val pkg = memoPkg() ?: return
+        viewModelScope.launch {
+            val shelf = withContext(Dispatchers.IO) { app.thetahatch.home.hub.HatchShelf.read(ctx, pkg) }
+            val merged = Stickies.merge(stickies, shelf)
+            if (merged != stickies) putStickies(merged)
+        }
+    }
+
+    private var shelfObserver: android.database.ContentObserver? = null
+
+    /** 棚が変わったら（メモを直すと約 2 秒後に知らせが来る）付箋を新しくする。 */
+    fun watchMemoShelf() {
+        if (shelfObserver != null || stickies.isEmpty()) { refreshStickies(); return }
+        val pkg = memoPkg() ?: return
+        val o = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = refreshStickies()
+        }
+        runCatching { ctx.contentResolver.registerContentObserver(app.thetahatch.home.hub.HatchShelf.uri(pkg), true, o); shelfObserver = o }
+        refreshStickies()
+    }
+
     /** Google の新規作成：作る種類の URL。Docs・スプレッドシート・スライドのアプリがあればそちらで開く。 */
     fun newGoogle(kind: String, start: (Intent) -> Unit) {
         val g = GOOGLE_NEW.firstOrNull { it.kind == kind } ?: return

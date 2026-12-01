@@ -1132,6 +1132,35 @@ class ScreenshotTest {
     @Config(qualifiers = "w904dp-h1104dp-xhdpi")
     fun gazeeMain() = themeShots("gazee")
 
+    @Test
+    @Config(qualifiers = "w904dp-h1104dp-xhdpi")
+    fun aurumMain() = themeShots("aurum")
+
+    /** 付箋：MemoHatch から貼ったメモ（色・題・本文、棚から消えたものは薄く）。 */
+    @Test
+    @Config(qualifiers = "w360dp-h860dp-xxhdpi")
+    fun stickies() {
+        launch { a ->
+            app.thetahatch.home.data.Stickies.save(a.store.prefs, listOf(
+                app.thetahatch.home.data.Sticky("1", "買い物", "牛乳・卵・パン\nトイレットペーパー", "#FFE58F"),
+                app.thetahatch.home.data.Sticky("2", "", "12/3 10:00 歯医者。保険証を忘れずに", "#B5E3FF", size = "s"),
+                app.thetahatch.home.data.Sticky("3", "消したメモ", "…", "", missing = true),
+            ))
+        }
+        compose.waitForIdle()
+        shot("stickies")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h860dp-xxhdpi")
+    fun aurumCover() {
+        launch("aurum") { app ->
+            app.store.weatherPlace = WeatherPlace("東京都 / 東京", 35.68, 139.76)
+            app.store.weatherCache = weatherSample(System.currentTimeMillis())
+        }
+        shot("aurum-cover")
+    }
+
     /** タイムラインのタブ：種類と期間の札（写真が無いときは案内）。 */
     @Test
     @Config(qualifiers = "w360dp-h860dp-xxhdpi")

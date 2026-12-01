@@ -379,6 +379,36 @@ val GazeePalette = Palette(
     iconShape = "square",
 )
 
+/**
+ * AURUM：紺と金の操作卓。濃い紺の地の中ほどが明るく、点の地図のような細かい点。
+ * 区画は地が透ける紺の台に、金色でぼんやり光る細い縁。見出しは金の英字、書体は計器盤のもの。
+ */
+val AurumPalette = Palette(
+    bg = Color(0xFF0A1428),
+    panel = Color(0xFF0F1F3D),
+    raised = Color(0xFF16294C),
+    fg = Color(0xFFEDE3C8),
+    muted = Color(0xFFC2B286),
+    faint = Color(0xFF9A957F),
+    line = Color(0xFF7A6634),
+    accent = Color(0xFFD4AF37),
+    onAccent = Color(0xFF0A1428),
+    widget = Color(0xFF6FB2F0),
+    launch = Color(0xFFE6CC85),
+    zebra = Color(0x0DD4AF37),
+    pop = true,
+    accent2 = Color(0xFF6FB2F0),
+    accent3 = Color(0xFF86D3C9),
+    backdrop = "aurum",
+    hazard = 0.dp,
+    style = "soft",
+    radius = 8.dp,
+    font = "hud",
+    shadow = "glow",
+    iconShape = "round",
+    card = Color(0xD90F1F3D),
+)
+
 /** テーマの名前から配色を決める。"system" は端末のダーク・ライトに合わせる。 */
 fun paletteFor(mode: String, systemDark: Boolean): Palette = when (mode) {
     "term" -> TermPalette
@@ -387,6 +417,7 @@ fun paletteFor(mode: String, systemDark: Boolean): Palette = when (mode) {
     "dusk" -> DuskPalette
     "note" -> NotePalette
     "gazee" -> GazeePalette
+    "aurum" -> AurumPalette
     "window" -> WindowPalette
     "lcd" -> LcdPalette
     "pop" -> PopPalette
@@ -476,6 +507,32 @@ fun androidx.compose.ui.Modifier.backdrop(p: Palette): androidx.compose.ui.Modif
         while (y < size.height) {
             drawLine(Color.White.copy(alpha = 0.04f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f)
             y += step
+        }
+    }
+    // AURUM：中ほどが明るい紺、点の地図のような細かい点、ところどころの星
+    "aurum" -> drawBehind {
+        drawRect(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(Color(0xFF1A3466), Color(0xFF0E1D3A), Color(0xFF060D1C)),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.32f),
+                radius = maxOf(size.width, size.height) * 0.75f,
+            ),
+        )
+        val step = 9.dp.toPx()
+        val r = 0.9.dp.toPx()
+        var y = step / 2
+        var row = 0
+        while (y < size.height) {
+            var x = step / 2 + (if (row % 2 == 0) 0f else step / 2)
+            while (x < size.width) {
+                // 地図の陸地のように、ところどころだけ点を打つ（決まった模様）
+                val n = ((x / step).toInt() * 73856093) xor (row * 19349663)
+                if ((n ushr 3) % 5 < 2) drawCircle(Color(0xFF6FB2F0).copy(alpha = 0.10f), r, androidx.compose.ui.geometry.Offset(x, y))
+                if ((n ushr 7) % 97 == 0) drawCircle(Color(0xFFEDE3C8).copy(alpha = 0.55f), r * 1.4f, androidx.compose.ui.geometry.Offset(x, y))
+                x += step
+            }
+            y += step
+            row++
         }
     }
     // NOTE：手帳の点の方眼
@@ -604,7 +661,7 @@ fun HomeTheme(dark: Boolean, pop: Boolean = false, content: @Composable () -> Un
     CompositionLocalProvider(LocalPalette provides p) { HomeThemeInner(p, dark && !pop, content) }
 }
 
-/** 設定のテーマ名（dark・light・pop・alert・scifi・term・braun・soft・dusk・note・gazee・window・lcd・system）で包む。 */
+/** 設定のテーマ名（dark・light・pop・alert・scifi・term・braun・soft・dusk・note・gazee・aurum・window・lcd・system）で包む。 */
 @Composable
 fun HomeTheme(mode: String, content: @Composable () -> Unit) {
     val p = paletteFor(mode, androidx.compose.foundation.isSystemInDarkTheme())

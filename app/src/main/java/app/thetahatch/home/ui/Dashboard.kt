@@ -152,6 +152,7 @@ private fun SectionView(model: HomeModel, s: HomeSection, filerHeight: Dp, openN
         HomeSection.MUSIC -> MusicPanel(model)
         HomeSection.BOOKS -> BooksPanel(model)
         HomeSection.WIDGETS -> HomeWidgets(model)
+        HomeSection.STICKIES -> StickyBoard(model)
         HomeSection.WEATHER -> Panel(model, "WEATHER", "天気", folded = {
             val f = model.forecast
             val warn = model.alerts?.list.orEmpty().joinToString("・") { it.name }

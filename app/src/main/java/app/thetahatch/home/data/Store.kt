@@ -940,12 +940,14 @@ data class HomeSection(val id: String, val narrow: Boolean = true, val wide: Boo
         const val FAVPEOPLE = "favpeople"
         const val BOOKS = "books"
         const val WIDGETS = "widgets"
+        const val STICKIES = "stickies"
 
         /** 初めの並び。開いた画面では左に時計・予定など、右にファイラー。閉じた画面ではファイラーの代わりにファイルへの入口。 */
         val DEFAULTS = listOf(
             HomeSection(CLOCK),
             HomeSection(SEARCH),
             HomeSection(QUICK),
+            HomeSection(STICKIES),
             HomeSection(WIDGETS),
             HomeSection(FAVPEOPLE),
             HomeSection(TODAY),
@@ -962,7 +964,7 @@ data class HomeSection(val id: String, val narrow: Boolean = true, val wide: Boo
 
         val LABELS = mapOf(
             CLOCK to "時計", SEARCH to "検索", TODAY to "予定", NOTICE to "通知", PINS to "ピン留めのファイル", MUSIC to "再生中の音楽", WEATHER to "天気",
-            QUICK to "すぐ記録（撮る・録る・描く・打つ）", FAVPEOPLE to "よく連絡する人", BOOKS to "本（Book の棚）", WIDGETS to "ウィジェット・アプリ（ホームに置いたもの）", STATUS to "つながり（ネット・NAS など）", FILES to "ファイルへの入口", FILER to "ファイラー", DEVICE to "端末（電池・容量）",
+            QUICK to "すぐ記録（撮る・録る・描く・打つ）", FAVPEOPLE to "よく連絡する人", BOOKS to "本（Book の棚）", WIDGETS to "ウィジェット・アプリ（ホームに置いたもの）", STICKIES to "付箋（MemoHatch から貼ったメモ）", STATUS to "つながり（ネット・NAS など）", FILES to "ファイルへの入口", FILER to "ファイラー", DEVICE to "端末（電池・容量）",
         )
     }
 }

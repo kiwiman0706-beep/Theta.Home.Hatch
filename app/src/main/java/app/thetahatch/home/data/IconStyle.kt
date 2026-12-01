@@ -120,6 +120,8 @@ object IconStyle {
             "a faint lilac (#D69BE8) accent, on a dark teal glass background (#2C4346) with a subtle lighter highlight at the top.",
         "note" to "Redraw this app icon as a cute planner sticker: a simple friendly symbol with a thick dark navy (#1F2340) outline, flat pastel fills " +
             "(periwinkle #A9B8F0, mint #A8E6C1, pink #F6B8C8, butter yellow #F7DC8A) and a small white highlight, on a plain white (#FFFFFF) background. Kawaii but tidy.",
+        "aurum" to "Redraw this app icon as a luxurious sci-fi emblem: the symbol in polished gold metal with fine engraved details and a soft bevel, " +
+            "a thin gold rim and a faint blue glow, on a deep navy blue background (#0F1F3D). Elegant, precise, premium.",
         "window" to "Redraw this app icon as a cute retro computer icon: chunky shapes with a thick dark brown (#3B2C27) outline, flat fills in orange (#F5A33A), " +
             "periwinkle (#7C8DF2) and pink (#F28DB2), on a cream (#FFF8EA) background.",
     )

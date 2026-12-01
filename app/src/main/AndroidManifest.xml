@@ -314,6 +314,16 @@
             android:name=".hub.InstallResultReceiver"
             android:exported="false" />
 
+        <!-- MemoHatch の「メモして貼る」：ホーム画面に付箋（シリーズの鍵のアプリだけが送れる） -->
+        <receiver
+            android:name=".memo.StickReceiver"
+            android:exported="true"
+            android:permission="app.thetahatch.permission.SHARE">
+            <intent-filter>
+                <action android:name="app.thetahatch.action.STICK" />
+            </intent-filter>
+        </receiver>
+
         <!-- PC から adb で設定を読む・変える（docs/DEV_ADB.md）。DUMP 権限なので adb の shell からしか送れない -->
         <receiver
             android:name=".debug.DebugReceiver"
