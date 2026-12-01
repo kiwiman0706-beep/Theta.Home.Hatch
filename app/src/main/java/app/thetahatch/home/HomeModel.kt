@@ -170,6 +170,10 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     var inAppViewer by mutableStateOf(store.inAppViewer); private set
     fun changeInAppViewer(v: Boolean) { inAppViewer = v; store.inAppViewer = v }
 
+    /** タブ（ドロワー）の背景：auto（テーマに合わせる）・off（透けない）・light（少し）・strong（よく透ける）。 */
+    var drawerGlass by mutableStateOf(store.prefs.getString("drawerGlass", "auto") ?: "auto"); private set
+    fun changeDrawerGlass(v: String) { drawerGlass = v; store.prefs.edit().putString("drawerGlass", v).apply() }
+
     /** 開いているファイルの並びと、初めに出すもの。null なら閉じている。 */
     var viewer by mutableStateOf<Pair<List<ViewItem>, Int>?>(null); private set
     fun openViewer(items: List<ViewItem>, index: Int) { viewer = items to index }

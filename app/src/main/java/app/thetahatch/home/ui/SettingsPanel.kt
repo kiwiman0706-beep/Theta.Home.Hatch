@@ -245,6 +245,13 @@ fun SettingsPanel(model: HomeModel) {
                     }
                     Toggle("START（すべてのアプリ）を左端に置く", model.railLeft) { model.changeRailLeft(it) }
                     Note("両側のときは、カテゴリー（アプリ）のタブが START と反対側、ほかのタブが START の側に出ます。タブの長押し「右側へ移す」「左側へ移す」で 1 つずつ変えられます。")
+                    Text("TAB / タブを開いたときの背景", color = p.faint, fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(horizontal = 10.dp))
+                    FlowRow2 {
+                        listOf("auto" to "テーマに合わせる", "off" to "透けない", "light" to "少し透ける", "strong" to "よく透ける").forEach { (k, label) ->
+                            PillButton(label, { model.changeDrawerGlass(k) }, primary = model.drawerGlass == k)
+                        }
+                    }
+                    Note("透けるときは、後ろのホームをぼかします（Android 12 から）。")
                     Text("THEME", color = p.faint, fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(horizontal = 10.dp))
                     FlowRow2 {
                         listOf(

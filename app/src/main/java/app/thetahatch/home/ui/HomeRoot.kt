@@ -34,6 +34,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.compositeOver
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.layout.Column
@@ -226,7 +227,11 @@ fun HomeRoot(model: HomeModel, activity: ComponentActivity, edgeExit: (() -> Uni
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 // エッジでは背景は透けたまま。押すと閉じる
                                 if (edge) Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "閉じる") { edgeExit?.invoke() })
-                                else Filer(model)
+                                // ドロワーが半透明なら、開いている間は後ろのホームをぼかす（すりガラス。Android 12 から）
+                                else Box(
+                                    if (drawerAlpha(model, p) < 1f && (model.open != null || model.settingsOpen) && android.os.Build.VERSION.SDK_INT >= 31)
+                                        Modifier.fillMaxSize().blur(14.dp) else Modifier.fillMaxSize(),
+                                ) { Filer(model) }
                             }
                             CompositionLocalProvider(LocalRailLeft provides false) {
                                 docked.filter { !onLeft(it) }.forEach { DockedDrawer(model, it, drawerWidth(model, it, layout, available), available) }
@@ -262,7 +267,7 @@ private fun drawerWidth(model: HomeModel, id: String?, layout: Layout, available
 private fun DockedDrawer(model: HomeModel, id: String, width: Dp, available: Dp) {
     if (model.tab(id) == null) return
     val p = LocalPalette.current
-    Box(Modifier.width(width).fillMaxHeight().background(p.panel)) {
+    Box(Modifier.width(width).fillMaxHeight().background(p.panel.copy(alpha = drawerAlpha(model, p)))) {
         DrawerFrame(model, id, docked = true)
         WidthHandle(model, id, width, available, Modifier.align(if (LocalRailLeft.current) Alignment.CenterEnd else Alignment.CenterStart))
     }
@@ -322,7 +327,7 @@ private fun Overlay(model: HomeModel, layout: Layout, available: Dp) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = if (drawerAlpha(model, p) < 1f) 0.2f else 0.45f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "閉じる") {
                     // エッジでは外側を押すとエッジごと閉じる
                     if (edgeExit != null) edgeExit() else { model.close(); model.settingsOpen = false }
@@ -346,7 +351,7 @@ private fun Overlay(model: HomeModel, layout: Layout, available: Dp) {
                 Modifier
                     .width(if (shown == SETTINGS) layout.drawerWidth else drawerWidth(model, shown, layout, available))
                     .then(if (small) Modifier.padding(top = 8.dp).wrapContentHeight() else Modifier.fillMaxHeight())
-                    .background(p.panel)
+                    .background(p.panel.copy(alpha = drawerAlpha(model, p)))
                     .pointerInput(fromRight) {
                         var total = 0f
                         detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
@@ -897,4 +902,12 @@ fun requestHomeRole(actions: Actions) {
     } else {
         actions.start(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
     }
+}
+
+/** タブ（ドロワー）の背景の濃さ。auto は、台が透けるテーマ（DUSK・AURUM）だけ少し透ける。 */
+internal fun drawerAlpha(model: HomeModel, p: Palette): Float = when (model.drawerGlass) {
+    "off" -> 1f
+    "light" -> 0.86f
+    "strong" -> 0.7f
+    else -> if (p.card != androidx.compose.ui.graphics.Color.Unspecified) 0.86f else 1f
 }
