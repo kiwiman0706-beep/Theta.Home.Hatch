@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.compositeOver
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.layout.Column
@@ -176,7 +177,18 @@ fun HomeRoot(model: HomeModel, activity: ComponentActivity, edgeExit: (() -> Uni
             .fillMaxSize()
             .background(if (edge) Color.Black.copy(alpha = 0.3f) else p.bg)
             // ALERT の走査線・SCI-FI の方眼
-            .then(if (edge) Modifier else Modifier.backdrop(p))
+            .then(
+                when {
+                    edge -> Modifier
+                    // AURUM：Theta OS の SECURED と同じベルベットの壁紙（velvet.jpg を同じ色に寄せたもの）。明るいところが左寄りなので少し左を見せる
+                    p.backdrop == "velvet" -> Modifier.paint(
+                        androidx.compose.ui.res.painterResource(app.thetahatch.home.R.drawable.velvet_aurum),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        alignment = androidx.compose.ui.BiasAlignment(-0.35f, 0f),
+                    )
+                    else -> Modifier.backdrop(p)
+                },
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val railLeft = if (edge) model.edgeSide != "right" else model.railLeft
