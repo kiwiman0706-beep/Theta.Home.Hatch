@@ -160,7 +160,7 @@ private fun SectionView(model: HomeModel, s: HomeSection, filerHeight: Dp, openN
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }) { WeatherPanel(model) }
         HomeSection.STATUS -> StatusStrip(model, openNasSettings)
-        HomeSection.QUICK -> QuickSection(model)
+        HomeSection.QUICK -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { QuickSection(model); GoogleNewRow(model) }
         HomeSection.FAVPEOPLE -> Panel(model, "PEOPLE", "よく連絡する人", folded = {
             Text(model.favPeople.joinToString("・") { f -> f.contactKey?.let { model.personByKey(it)?.name } ?: f.label }.ifEmpty { "＋ で足す" },
                 color = LocalPalette.current.muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -215,6 +215,31 @@ private fun MusicPanel(model: HomeModel) {
  * すぐ記録：MemoHatch の入力の段と同じ 5 つ（文字・チェックリスト・手書き・声・写真）を絵だけで。押すと MemoHatch でそのメモを始める。
  * MemoHatch が入っていなければ、このホームの機能（入力・録音と文字起こし・手書き）で代わりにする。写真は長押しで名刺・チラシ。
  */
+@Composable
+private fun GoogleNewRow(model: HomeModel) {
+    val p = LocalPalette.current
+    val actions = LocalActions.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (p.pop) p.radius else 0.dp)
+    // Google の新規作成。長押しでその種類のファイルの一覧（ドライブ、最近開いた順）
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        HomeModel.GOOGLE_NEW.forEach { g ->
+            Row(
+                Modifier.weight(1f).height(36.dp).clip(shape).border(lineWidth, p.line, shape)
+                    .combinedClickable(
+                        onClickLabel = "新しい${g.label}", onClick = { model.newGoogle(g.kind, actions.start) },
+                        onLongClickLabel = "${g.label}の一覧", onLongClick = { model.showGoogleFiles(g.kind) },
+                    )
+                    .semantics { contentDescription = "新しい Google ${g.label}（長押しで一覧）" },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+            ) {
+                Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)).background(androidx.compose.ui.graphics.Color(g.color)))
+                Text("＋${g.label}", color = p.fg, fontSize = 13.sp, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
 @Composable
 private fun QuickSection(model: HomeModel) {
     val p = LocalPalette.current

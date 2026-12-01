@@ -903,6 +903,20 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     fun tabWith(type: String): TabSpec? = tabs.firstOrNull { t -> boardItems(t.id).any { it.type == type } }
 
     /** 中身を 1 つ置いたタブを作る。名前は中身の種類から。 */
+    /** Google の新規作成：作る種類の URL。Docs・スプレッドシート・スライドのアプリがあればそちらで開く。 */
+    fun newGoogle(kind: String, start: (Intent) -> Unit) {
+        val g = GOOGLE_NEW.firstOrNull { it.kind == kind } ?: return
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(g.createUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** その種類（文書・表・スライド）のファイルの一覧を、ドライブの検索フォルダ（最近開いた順）で出す。 */
+    fun showGoogleFiles(kind: String) {
+        val g = GOOGLE_NEW.firstOrNull { it.kind == kind } ?: return
+        val q = app.thetahatch.home.data.SavedQuery(app.thetahatch.home.data.SavedQuery.PREFIX + "gnew-" + kind, "GOOGLE ${g.label}", "drive", kinds = setOf(kind), order = "viewed")
+        if (query(q.id) == null) saveQuery(q)
+        openDrive(listOf(q.id to q.name))
+    }
+
     /** Google の文書・表・スライドのタブ（ドライブの仮想フォルダ。最近開いた順）を作る。 */
     fun addGoogleDocsTab(): TabSpec {
         if (query(app.thetahatch.home.data.SavedQuery.GOOGLE_DOCS.id) == null) saveQuery(app.thetahatch.home.data.SavedQuery.GOOGLE_DOCS)
@@ -2683,6 +2697,14 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
         const val GOOGLE = "com.google.android.googlequicksearchbox"
         const val DSBOOKS = "jp.shinwakai.dsbooks.preview"
         const val MEMO = "jp.yaegaki.theta.memo"
+
+        /** Google の新規作成のボタン（種類は SavedQuery.KINDS の doc・sheet・slide）。 */
+        data class GoogleNew(val kind: String, val label: String, val createUrl: String, val color: Long)
+        val GOOGLE_NEW = listOf(
+            GoogleNew("doc", "文書", "https://docs.google.com/document/create", 0xFF4285F4),
+            GoogleNew("sheet", "表", "https://docs.google.com/spreadsheets/create", 0xFF0F9D58),
+            GoogleNew("slide", "スライド", "https://docs.google.com/presentation/create", 0xFFF4B400),
+        )
         const val MEMO_NEW = "app.thetahatch.memo"
         const val LINE = "jp.naver.line.android"
 

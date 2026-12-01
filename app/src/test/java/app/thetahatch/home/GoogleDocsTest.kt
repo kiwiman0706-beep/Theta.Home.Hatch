@@ -55,4 +55,20 @@ class GoogleDocsTest {
         assertTrue(q.contains("application/vnd.google-apps.presentation"))
         assertEquals("viewed", SavedQuery.fromJson(SavedQuery.GOOGLE_DOCS.toJson()).order)
     }
+
+    /** 新規作成のボタン：押すと作る URL、長押しでその種類の一覧（ドライブの検索フォルダ）。 */
+    @Test
+    fun newButtons() {
+        val m = HomeModel(ApplicationProvider.getApplicationContext<HomeApp>())
+        val started = mutableListOf<android.content.Intent>()
+        m.newGoogle("sheet") { started += it }
+        assertEquals("https://docs.google.com/spreadsheets/create", started.single().data.toString())
+        m.showGoogleFiles("slide")
+        val q = m.query("q-gnew-slide")!!
+        assertEquals(setOf("slide"), q.kinds)
+        assertEquals("drive", m.location)
+        assertEquals(listOf("doc", "sheet", "slide"), HomeModel.GOOGLE_NEW.map { it.kind })
+        // 作る種類はどれも検索フォルダの種類にある
+        assertTrue(HomeModel.GOOGLE_NEW.all { g -> SavedQuery.KINDS.any { it.first == g.kind } })
+    }
 }
