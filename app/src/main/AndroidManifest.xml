@@ -99,6 +99,10 @@
         <package android:name="app.thetahatch.chirashi" />
         <package android:name="jp.yaegaki.theta.chirashi" />
         <package android:name="app.thetahatch.movie" />
+        <!-- Google の新規作成（ドキュメント・スプレッドシート・スライドのアプリ） -->
+        <package android:name="com.google.android.apps.docs.editors.docs" />
+        <package android:name="com.google.android.apps.docs.editors.sheets" />
+        <package android:name="com.google.android.apps.docs.editors.slides" />
         <package android:name="app.thetahatch.file" />
         <package android:name="app.thetahatch.mitene" />
         <!-- 既定のホームアプリ（更新の受け持ちを決める） -->

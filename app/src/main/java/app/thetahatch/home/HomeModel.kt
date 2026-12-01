@@ -906,7 +906,13 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** Google の新規作成：作る種類の URL。Docs・スプレッドシート・スライドのアプリがあればそちらで開く。 */
     fun newGoogle(kind: String, start: (Intent) -> Unit) {
         val g = GOOGLE_NEW.firstOrNull { it.kind == kind } ?: return
-        start(Intent(Intent.ACTION_VIEW, Uri.parse(g.createUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val pm = ctx.packageManager
+        // アプリが作る URL を受けられればそれ（新しいファイルが開く）、だめならアプリを起動、アプリが無ければブラウザで作る
+        val create = Intent(Intent.ACTION_VIEW, Uri.parse(g.createUrl)).setPackage(g.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val i = create.takeIf { pm.resolveActivity(it, 0) != null }
+            ?: pm.getLaunchIntentForPackage(g.pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ?: Intent(Intent.ACTION_VIEW, Uri.parse(g.createUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        start(i)
     }
 
     /** その種類（文書・表・スライド）のファイルの一覧を、ドライブの検索フォルダ（最近開いた順）で出す。 */
@@ -2699,11 +2705,11 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
         const val MEMO = "jp.yaegaki.theta.memo"
 
         /** Google の新規作成のボタン（種類は SavedQuery.KINDS の doc・sheet・slide）。 */
-        data class GoogleNew(val kind: String, val label: String, val createUrl: String, val color: Long)
+        data class GoogleNew(val kind: String, val label: String, val createUrl: String, val color: Long, val pkg: String)
         val GOOGLE_NEW = listOf(
-            GoogleNew("doc", "文書", "https://docs.google.com/document/create", 0xFF4285F4),
-            GoogleNew("sheet", "表", "https://docs.google.com/spreadsheets/create", 0xFF0F9D58),
-            GoogleNew("slide", "スライド", "https://docs.google.com/presentation/create", 0xFFF4B400),
+            GoogleNew("doc", "文書", "https://docs.google.com/document/create", 0xFF4285F4, "com.google.android.apps.docs.editors.docs"),
+            GoogleNew("sheet", "表", "https://docs.google.com/spreadsheets/create", 0xFF0F9D58, "com.google.android.apps.docs.editors.sheets"),
+            GoogleNew("slide", "スライド", "https://docs.google.com/presentation/create", 0xFFF4B400, "com.google.android.apps.docs.editors.slides"),
         )
         const val MEMO_NEW = "app.thetahatch.memo"
         const val LINE = "jp.naver.line.android"

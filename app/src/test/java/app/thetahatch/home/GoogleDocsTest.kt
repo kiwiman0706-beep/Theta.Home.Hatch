@@ -61,8 +61,18 @@ class GoogleDocsTest {
     fun newButtons() {
         val m = HomeModel(ApplicationProvider.getApplicationContext<HomeApp>())
         val started = mutableListOf<android.content.Intent>()
+        // アプリが無ければブラウザで作る
         m.newGoogle("sheet") { started += it }
         assertEquals("https://docs.google.com/spreadsheets/create", started.single().data.toString())
+        // アプリがあれば、アプリを起動する
+        val pkg = "com.google.android.apps.docs.editors.sheets"
+        val pm = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<HomeApp>().packageManager)
+        val main = android.content.ComponentName(pkg, "$pkg.Main")
+        pm.addActivityIfNotPresent(main)
+        pm.addIntentFilterForActivity(main, android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) })
+        started.clear()
+        m.newGoogle("sheet") { started += it }
+        assertEquals(pkg, started.single().component?.packageName ?: started.single().`package`)
         m.showGoogleFiles("slide")
         val q = m.query("q-gnew-slide")!!
         assertEquals(setOf("slide"), q.kinds)
