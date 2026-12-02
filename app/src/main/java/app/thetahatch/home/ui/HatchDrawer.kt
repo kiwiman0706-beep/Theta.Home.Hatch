@@ -70,7 +70,7 @@ fun HatchDrawer(model: HomeModel) {
             HatchRow(model, a, status[a.id] ?: HatchStatus(), zi, focus = model.hatchFocus == a.id, needPermission = ::needPermission) { notes = a to it }
         }
         item {
-            Note("GitHub Releases の公開版を確かめ、取得 → SHA-256・署名（シリーズ共通の鍵）・パッケージ・版を照合してから入れます。初回は「この提供元のアプリを許可」を求められます。このホームが入れたアプリは、次からは確認なしで更新できることがあります。")
+            Note("GitHub Releases の公開版を確かめ、取得 → SHA-256・署名（シリーズ共通の鍵）・パッケージ・版を照合してから入れます。初回は「この提供元のアプリを許可」を求められます。入れる・更新するたびに Android の確認画面が出るので「更新」を押してください（自動更新のときは通知から）。")
         }
     }
 

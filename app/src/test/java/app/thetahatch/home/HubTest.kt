@@ -172,4 +172,13 @@ class HubTest {
         assertEquals("/media", SeriesMeta.extra(store.prefs, "nas.shareRoot"))
         assertNotNull(SeriesMeta.at(store.prefs, "gemini.model").takeIf { it.isNotEmpty() })
     }
+
+    /** 確認なしの更新は頼まない（Play プロテクトに「許可なくアプリを入れる」と止められたため。1.29.4）。 */
+    @Test
+    fun noSilentUpdatePermission() {
+        @Suppress("DEPRECATION")
+        val info = ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        assertFalse((info.requestedPermissions ?: emptyArray()).contains("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"))
+        assertTrue((info.requestedPermissions ?: emptyArray()).contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+    }
 }

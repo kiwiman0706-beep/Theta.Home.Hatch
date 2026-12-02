@@ -22,8 +22,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 更新のハブ：このアプリが入れたシリーズのアプリは、Android 12 以降は確認なしで更新できる -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- 更新のハブ：入れる・更新するたびに Android の確認画面を出す（1.29.4 から。確認なしの更新は Play プロテクトに止められたのでやめた） -->
 
     <!-- シリーズのアプリどうし（共通の鍵で署名したものだけ）：設定のハブ・更新中の知らせ -->
     <permission

@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 1.29.4（2026-12-02）
+
+- 確認なしの更新をやめた（UPDATE_PACKAGES_WITHOUT_USER_ACTION を外し、USER_ACTION_NOT_REQUIRED を頼まない）。タブレットで Google Play プロテクトが「許可なく有害なアプリを入れる可能性」として 1.29.3 の更新を止めたため（INSTALL_FAILED_VERIFICATION_FAILURE）。入れる・更新するたびに Android の確認画面（自動更新のときは通知から）
+
 ## 1.29.3（2026-12-01）
 
 - 透ける設定のとき、ホームの区画の台（PEOPLE・TODAY・時計など）も黒の半透明に（ドロワーより少し薄め：40%・よく透けるは 27%）。後ろの壁紙が透ける

@@ -242,7 +242,8 @@ object UpdateHub {
             val installer = context.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(pkg)
-            if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // 確認なしの更新（USER_ACTION_NOT_REQUIRED）は頼まない：Play プロテクトが「許可なくアプリを入れる」と止めるため（1.29.4）。
+            // 確認待ちは onResult で、前に出ていれば確認画面、裏なら通知にする
             val id = installer.createSession(params)
             val done = CompletableDeferred<Pair<Int, String>>()
             synchronized(pending) { pending[id] = done }
