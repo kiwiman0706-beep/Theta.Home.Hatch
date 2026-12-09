@@ -57,7 +57,7 @@ object IconStyle {
     fun family(theme: String): String = when (theme) {
         "term", "lcd" -> FAMILY_PIXEL
         "pop", "soft", "dusk", "note", "gazee", "window" -> FAMILY_ROUND
-        "braun" -> FAMILY_LINE
+        "braun", "studio" -> FAMILY_LINE
         else -> FAMILY_HUD
     }
 
@@ -124,6 +124,8 @@ object IconStyle {
         "aurum" to "Redraw this app icon as a premium embossed emblem for a formal, high-security government agency desktop: " +
             "the app's main motif as a polished gold metal symbol with a subtle bevel, fine engraved edges and soft warm highlights, " +
             "centered on a deep navy blue velvet background with a faint cool blue glow behind the symbol. Serious and elegant, sci-fi but restrained.",
+        "studio" to "Redraw this app icon as a minimal technical line icon: thin charcoal (#141618) strokes of even weight, simple geometric construction " +
+            "like a clean CAD wireframe with a subtle soft shadow beneath, on a plain light gray (#E6E8EA) background. Precise, calm, minimal.",
         "window" to "Redraw this app icon as a cute retro computer icon: chunky shapes with a thick dark brown (#3B2C27) outline, flat fills in orange (#F5A33A), " +
             "periwinkle (#7C8DF2) and pink (#F28DB2), on a cream (#FFF8EA) background.",
     )

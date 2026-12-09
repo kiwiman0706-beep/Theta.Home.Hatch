@@ -181,6 +181,7 @@ private fun FilerSection(model: HomeModel, modifier: Modifier, openNasSettings: 
     val framed = when (p.style) {
         "soft", "braun" -> cardShape(p).let { cs -> modifier.popShadow(p, cs).clip(cs).background(cardFill).agencyFrame(p, cs) }
         "gazee" -> modifier.background(p.panel).bevel(p)
+        "studio" -> modifier.background(cardFill).border(0.75.dp, p.line)
         "window", "pop", "note" -> modifier.popShadow(p, shape).clip(shape).background(p.panel).border(lineWidth, p.line, shape)
         "lcd" -> modifier.border(2.dp, p.line).background(p.panel)
         else -> modifier.border(1.dp, p.line)

@@ -927,4 +927,11 @@ internal fun drawerAlpha(model: HomeModel, p: Palette): Float = when (model.draw
 
 /** タブ（ドロワー）の地：透けるときはテーマの色ではなく黒の半透明（後ろのぼかしがよく見えるように）。 */
 internal fun drawerBg(model: HomeModel, p: Palette): Color =
-    drawerAlpha(model, p).let { a -> if (a < 1f) Color.Black.copy(alpha = a) else p.panel }
+    drawerAlpha(model, p).let { a ->
+        when {
+            a >= 1f -> p.panel
+            p.isDark -> Color.Black.copy(alpha = a)
+            // 明るいテーマは白の半透明（濃い文字が読めるよう少し濃く）
+            else -> Color(0xFFF7F8F9).copy(alpha = minOf(1f, a + 0.2f))
+        }
+    }

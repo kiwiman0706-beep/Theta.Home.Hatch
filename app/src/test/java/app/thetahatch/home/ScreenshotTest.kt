@@ -1136,6 +1136,20 @@ class ScreenshotTest {
     @Config(qualifiers = "w904dp-h1104dp-xhdpi")
     fun aurumMain() = themeShots("aurum")
 
+    @Test
+    @Config(qualifiers = "w904dp-h1104dp-xhdpi")
+    fun studioMain() = themeShots("studio")
+
+    @Test
+    @Config(qualifiers = "w360dp-h860dp-xxhdpi")
+    fun studioCover() {
+        launch("studio") { app ->
+            app.store.weatherPlace = WeatherPlace("東京都 / 東京", 35.68, 139.76)
+            app.store.weatherCache = weatherSample(System.currentTimeMillis())
+        }
+        shot("studio-cover")
+    }
+
     /** 付箋：MemoHatch から貼ったメモ（色・題・本文、棚から消えたものは薄く）。 */
     @Test
     @Config(qualifiers = "w360dp-h860dp-xxhdpi")

@@ -88,6 +88,18 @@ internal fun SectionFrame(
             }
         }
         "gazee" -> GazeeCard(title, header, trailing, showBody, glyph, body)
+        // STUDIO：見出しは上に小さな灰色の文字、中身は細い線で囲んだ薄い白の台
+        "studio" -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(header.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                glyph?.let { GlyphIcon(it, p.muted, 16.dp) }
+                Text(title, color = p.faint, fontSize = 12.sp, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
+                Text(trailing, color = p.faint, fontSize = 12.sp)
+            }
+            if (showBody) Column(
+                Modifier.fillMaxWidth().background(cardFill).border(0.75.dp, p.line).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) { body() }
+        }
         "note" -> NoteCard(title, header, trailing, band?.takeIf { it != p.raised && it != p.panel } ?: noteBand(code), showBody, glyph, body)
         "pop" -> {
             val shape = RoundedCornerShape(p.radius + 2.dp)

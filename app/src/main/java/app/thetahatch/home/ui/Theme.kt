@@ -409,6 +409,33 @@ val AurumPalette = Palette(
     card = Color(0xEB0B1A3D),
 )
 
+/**
+ * STUDIO：明るい灰色の製図台。上から下へ淡い灰色、床の境目（地平線）と遠近の床の方眼。
+ * 区画は薄い白の台を細い線で囲み、見出しは上に小さな灰色の文字。選んでいるものは黒い帯に白い文字。
+ */
+val StudioPalette = Palette(
+    bg = Color(0xFFD3D7DA),
+    panel = Color(0xFFE6E8EA),
+    raised = Color(0xFFDCDFE2),
+    fg = Color(0xFF141618),
+    muted = Color(0xFF4A4F55),
+    faint = Color(0xFF5F656B),
+    line = Color(0xFF8C9298),
+    accent = Color(0xFF111315),
+    onAccent = Color(0xFFF2F3F4),
+    widget = Color(0xFF3A3F45),
+    launch = Color(0xFF6B7178),
+    zebra = Color(0x0A000000),
+    accent2 = Color(0xFF3A3F45),
+    accent3 = Color(0xFF6B7178),
+    backdrop = "studio",
+    hazard = 0.dp,
+    style = "studio",
+    font = "sans",
+    iconShape = "square",
+    card = Color(0x80F4F5F6),
+)
+
 /** テーマの名前から配色を決める。"system" は端末のダーク・ライトに合わせる。 */
 fun paletteFor(mode: String, systemDark: Boolean): Palette = when (mode) {
     "term" -> TermPalette
@@ -418,6 +445,7 @@ fun paletteFor(mode: String, systemDark: Boolean): Palette = when (mode) {
     "note" -> NotePalette
     "gazee" -> GazeePalette
     "aurum" -> AurumPalette
+    "studio" -> StudioPalette
     "window" -> WindowPalette
     "lcd" -> LcdPalette
     "pop" -> PopPalette
@@ -544,6 +572,29 @@ fun androidx.compose.ui.Modifier.backdrop(p: Palette): androidx.compose.ui.Modif
             ),
         )
     }
+    // STUDIO：淡い灰色の空と床、地平線のやわらかい線、床の遠近の方眼（消える点は画面の中ほど）
+    "studio" -> drawBehind {
+        val horizon = size.height * 0.58f
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to Color(0xFFB9BEC2), 0.58f to Color(0xFFE2E5E7), 0.6f to Color(0xFFD9DCDF), 1f to Color(0xFFC6CACE),
+            ),
+        )
+        drawLine(Color(0x22000000), androidx.compose.ui.geometry.Offset(0f, horizon), androidx.compose.ui.geometry.Offset(size.width, horizon), 1f)
+        val vx = size.width / 2
+        val c = Color(0x12000000)
+        var i = -12
+        while (i <= 12) {
+            drawLine(c, androidx.compose.ui.geometry.Offset(vx, horizon), androidx.compose.ui.geometry.Offset(vx + i * size.width * 0.12f, size.height), 1f)
+            i++
+        }
+        var t = 0.02f
+        while (t < 1f) {
+            val y = horizon + (size.height - horizon) * t
+            drawLine(c, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f)
+            t = t * 1.55f + 0.02f
+        }
+    }
     // NOTE：手帳の点の方眼
     "dots" -> drawBehind {
         val step = 18.dp.toPx()
@@ -579,7 +630,13 @@ val LocalGlass = staticCompositionLocalOf { 1f }
 val cardFill: Color
     @Composable @androidx.compose.runtime.ReadOnlyComposable get() {
         val g = LocalGlass.current
-        return if (g < 1f) Color.Black.copy(alpha = g - 0.18f) else LocalPalette.current.cardBg
+        val p = LocalPalette.current
+        // 暗いテーマは黒、明るいテーマ（STUDIO など）は白の半透明
+        return when {
+            g >= 1f -> p.cardBg
+            p.isDark -> Color.Black.copy(alpha = g - 0.18f)
+            else -> Color(0xFFF7F8F9).copy(alpha = g - 0.1f)
+        }
     }
 
 /** ボタン・入力欄の形：HUD は左上を落とした角、POP は少し丸めた角。 */
@@ -588,7 +645,7 @@ val hudShape: androidx.compose.ui.graphics.Shape
         LocalPalette.current.let { p ->
             when {
                 p.pop -> RoundedCornerShape(p.radius)
-                p.style == "term" || p.style == "lcd" -> androidx.compose.ui.graphics.RectangleShape
+                p.style == "term" || p.style == "lcd" || p.style == "studio" -> androidx.compose.ui.graphics.RectangleShape
                 else -> Chamfer
             }
         }
@@ -707,7 +764,7 @@ fun HomeTheme(dark: Boolean, pop: Boolean = false, content: @Composable () -> Un
     CompositionLocalProvider(LocalPalette provides p) { HomeThemeInner(p, dark && !pop, content) }
 }
 
-/** 設定のテーマ名（dark・light・pop・alert・scifi・term・braun・soft・dusk・note・gazee・aurum・window・lcd・system）で包む。 */
+/** 設定のテーマ名（dark・light・pop・alert・scifi・term・braun・soft・dusk・note・gazee・aurum・studio・window・lcd・system）で包む。 */
 @Composable
 fun HomeTheme(mode: String, content: @Composable () -> Unit) {
     val p = paletteFor(mode, androidx.compose.foundation.isSystemInDarkTheme())
