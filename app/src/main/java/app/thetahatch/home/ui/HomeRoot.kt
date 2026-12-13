@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.compositeOver
 import androidx.lifecycle.compose.currentStateAsState
@@ -930,7 +931,7 @@ internal fun drawerBg(model: HomeModel, p: Palette): Color =
     drawerAlpha(model, p).let { a ->
         when {
             a >= 1f -> p.panel
-            p.isDark -> Color.Black.copy(alpha = a)
+            p.fg.luminance() > 0.5f -> Color.Black.copy(alpha = a)
             // 明るいテーマは白の半透明（濃い文字が読めるよう少し濃く）
             else -> Color(0xFFF7F8F9).copy(alpha = minOf(1f, a + 0.2f))
         }

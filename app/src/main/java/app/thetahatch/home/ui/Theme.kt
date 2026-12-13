@@ -410,11 +410,11 @@ val AurumPalette = Palette(
 )
 
 /**
- * STUDIO：明るい灰色の製図台。上から下へ淡い灰色、床の境目（地平線）と遠近の床の方眼。
+ * STUDIO：明るい灰色の製図台。上の青みがかった濃い灰色から下のほぼ白への縦のグラデーション。
  * 区画は薄い白の台を細い線で囲み、見出しは上に小さな灰色の文字。選んでいるものは黒い帯に白い文字。
  */
 val StudioPalette = Palette(
-    bg = Color(0xFFD3D7DA),
+    bg = Color(0xFFB4BCBE),
     panel = Color(0xFFE6E8EA),
     raised = Color(0xFFDCDFE2),
     fg = Color(0xFF141618),
@@ -572,28 +572,13 @@ fun androidx.compose.ui.Modifier.backdrop(p: Palette): androidx.compose.ui.Modif
             ),
         )
     }
-    // STUDIO：淡い灰色の空と床、地平線のやわらかい線、床の遠近の方眼（消える点は画面の中ほど）
+    // STUDIO：上の青みがかった濃い灰色から、下のほぼ白へ（縦のグラデーション）
     "studio" -> drawBehind {
-        val horizon = size.height * 0.58f
         drawRect(
             androidx.compose.ui.graphics.Brush.verticalGradient(
-                0f to Color(0xFFB9BEC2), 0.58f to Color(0xFFE2E5E7), 0.6f to Color(0xFFD9DCDF), 1f to Color(0xFFC6CACE),
+                0f to Color(0xFF6B7577), 0.4f to Color(0xFF9EA6A8), 0.7f to Color(0xFFC9D1D3), 1f to Color(0xFFEDF3F4),
             ),
         )
-        drawLine(Color(0x22000000), androidx.compose.ui.geometry.Offset(0f, horizon), androidx.compose.ui.geometry.Offset(size.width, horizon), 1f)
-        val vx = size.width / 2
-        val c = Color(0x12000000)
-        var i = -12
-        while (i <= 12) {
-            drawLine(c, androidx.compose.ui.geometry.Offset(vx, horizon), androidx.compose.ui.geometry.Offset(vx + i * size.width * 0.12f, size.height), 1f)
-            i++
-        }
-        var t = 0.02f
-        while (t < 1f) {
-            val y = horizon + (size.height - horizon) * t
-            drawLine(c, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f)
-            t = t * 1.55f + 0.02f
-        }
     }
     // NOTE：手帳の点の方眼
     "dots" -> drawBehind {
@@ -631,10 +616,10 @@ val cardFill: Color
     @Composable @androidx.compose.runtime.ReadOnlyComposable get() {
         val g = LocalGlass.current
         val p = LocalPalette.current
-        // 暗いテーマは黒、明るいテーマ（STUDIO など）は白の半透明
+        // 文字が明るい（暗い）テーマは黒、文字が濃い（明るい）テーマ（STUDIO など）は白の半透明
         return when {
             g >= 1f -> p.cardBg
-            p.isDark -> Color.Black.copy(alpha = g - 0.18f)
+            p.fg.luminance() > 0.5f -> Color.Black.copy(alpha = g - 0.18f)
             else -> Color(0xFFF7F8F9).copy(alpha = g - 0.1f)
         }
     }
