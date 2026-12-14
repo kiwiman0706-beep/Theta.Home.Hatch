@@ -31,6 +31,7 @@ class HomeApp : Application() {
         runCatching { app.thetahatch.home.hub.UpdateWorker.schedule(this) }
         // 毎日：新しいアプリの読み・アイコン（Gemini）
         runCatching { app.thetahatch.home.hub.AutoWorker.schedule(this) }
+        app.thetahatch.home.netwatch.NetWatch.sync(this) // NETWATCH
     }
 
     fun toast(message: String) {

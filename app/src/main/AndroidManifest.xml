@@ -31,6 +31,9 @@
     <uses-permission android:name="app.thetahatch.permission.SHARE" />
     <!-- 仕分けやアプリの一覧から「アンインストール」の確認画面を出す -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- NETWATCH：端末の再起動のあとも記録を続ける -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- ウィジェットホストはこの宣言が必要。実際の割り当ては ACTION_APPWIDGET_BIND の確認画面で利用者が許可する。 -->
     <uses-permission
         android:name="android.permission.BIND_APPWIDGET"
@@ -308,6 +311,49 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- NETWATCH ここから：通信みまもり（外し方は docs/NETWATCH.md） -->
+        <activity
+            android:name=".netwatch.NetWatchActivity"
+            android:exported="false"
+            android:label="@string/netwatch"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="app.thetahatch.home.netwatch"
+            android:theme="@style/Theme.HomeHatch" />
+
+        <!-- アプリの一覧のアイコン。初めは隠しておき、記録を始めたら出す -->
+        <activity-alias
+            android:name=".NetWatch"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_netwatch"
+            android:label="@string/netwatch"
+            android:targetActivity=".netwatch.NetWatchActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name=".netwatch.NetWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Network monitor: periodically checks connectivity and records why it stalled, until the user turns it off" />
+        </service>
+
+        <receiver
+            android:name=".netwatch.NetWatchBoot"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- NETWATCH ここまで -->
 
         <receiver
             android:name=".hub.InstallResultReceiver"

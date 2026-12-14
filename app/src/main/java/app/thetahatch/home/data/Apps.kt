@@ -23,7 +23,7 @@ object Apps {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val collator = Collator.getInstance(Locale.JAPANESE)
         return pm.queryIntentActivities(intent, 0)
-            .filter { it.activityInfo.packageName != context.packageName }
+            .filter { it.activityInfo.packageName != context.packageName || it.activityInfo.name == app.thetahatch.home.netwatch.NetWatch.ICON } // NETWATCH
             .map {
                 AppEntry(
                     ComponentName(it.activityInfo.packageName, it.activityInfo.name),
