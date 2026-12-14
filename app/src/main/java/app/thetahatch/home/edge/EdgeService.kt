@@ -69,6 +69,9 @@ class EdgeService : Service() {
             refreshHandle()
             return START_STICKY
         }
+        // 一時的に隠す（ほかのアプリの許可の画面は、重なっているものがあると止まるため）・すぐ戻す
+        if (intent?.action == ACTION_PAUSE) { pause(); return START_STICKY }
+        if (intent?.action == ACTION_RESUME) { resume(); return START_STICKY }
         if (intent?.action == ACTION_STOP) {
             store.edgeOn = false
             stopSelf()
@@ -88,17 +91,42 @@ class EdgeService : Service() {
         return START_STICKY
     }
 
+    private var resumeJob: kotlinx.coroutines.Job? = null
+
+    /** 10 分だけ取っ手を消す。通知は「すぐ戻す」に変わり、時間が来たら自分で戻る。 */
+    private fun pause() {
+        pausedUntil = System.currentTimeMillis() + PAUSE_MS
+        removeHandle()
+        runCatching { goForeground() }
+        resumeJob?.cancel()
+        resumeJob = scope.launch { kotlinx.coroutines.delay(PAUSE_MS); resume() }
+        runCatching { android.widget.Toast.makeText(this, "エッジを 10 分隠します（通知の「すぐ戻す」で戻せます）", android.widget.Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun resume() {
+        resumeJob?.cancel()
+        pausedUntil = 0L
+        runCatching { goForeground() }
+        refreshHandle()
+    }
+
     private fun goForeground() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "エッジ（端からタブ）", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, EdgeService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val paused = isPaused()
+        val toggle = PendingIntent.getService(
+            this, 2, Intent(this, EdgeService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val until = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(pausedUntil))
         val note = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("エッジ：画面の端からタブを出せます")
-            .setContentText("この通知は設定の「通知」でしまえます")
+            .setContentTitle(if (paused) "エッジ：$until まで隠しています" else "エッジ：画面の端からタブを出せます")
+            .setContentText(if (paused) "「すぐ戻す」で今すぐ戻せます" else "許可の画面が止まるときは「10 分隠す」。端の線の長押しでも隠せます")
             .setContentIntent(open)
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, if (paused) "すぐ戻す" else "10 分隠す", toggle).build())
             .addAction(Notification.Action.Builder(null, "止める", stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -121,7 +149,7 @@ class EdgeService : Service() {
     // ---- 取っ手 ----
 
     private fun refreshHandle() {
-        if (!store.edgeOn || !Settings.canDrawOverlays(this)) return
+        if (!store.edgeOn || !Settings.canDrawOverlays(this) || isPaused()) return
         val h = handle ?: addHandle() ?: return
         h.visibility = if (homeShown.value) View.GONE else View.VISIBLE
     }
@@ -141,7 +169,7 @@ class EdgeService : Service() {
             y = ((screen - heightPx) * store.edgePos.coerceIn(0, 100) / 100f).toInt()
             title = "Theta Home edge"
         }
-        val h = Handle(this, left, handleColor()) { openPanel() }
+        val h = Handle(this, left, handleColor(), open = { openPanel() }, hide = { pause() })
         return runCatching { wm.addView(h, lp); h }.getOrNull()?.also { handle = it }
     }
 
@@ -168,24 +196,31 @@ class EdgeService : Service() {
 
     /** 端の細い取っ手。内側へなぞるか、押すと開く。 */
     @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-    private class Handle(ctx: Context, private val left: Boolean, color: Int, private val open: () -> Unit) : View(ctx) {
+    private class Handle(ctx: Context, private val left: Boolean, color: Int, private val open: () -> Unit, private val hide: () -> Unit) : View(ctx) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; alpha = 170 }
         private val d = ctx.resources.displayMetrics.density
         private var downX = 0f
         private var downY = 0f
         private var opened = false
         private val bar = RectF()
+        // 長押し（動かさずに 0.8 秒）で 10 分隠す
+        private val longPress = Runnable { if (!opened) { opened = true; hide() } }
 
         init {
             contentDescription = "タブを引き出す"
             setOnTouchListener { _, e ->
                 when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; opened = false }
+                    MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; opened = false; postDelayed(longPress, 800) }
                     MotionEvent.ACTION_MOVE -> {
+                        if (abs(e.rawX - downX) > 8 * d || abs(e.rawY - downY) > 8 * d) removeCallbacks(longPress)
                         val inward = if (left) e.rawX - downX else downX - e.rawX
                         if (!opened && inward > 16 * d) { opened = true; open() }
                     }
-                    MotionEvent.ACTION_UP -> if (!opened && abs(e.rawX - downX) < 8 * d && abs(e.rawY - downY) < 8 * d) open()
+                    MotionEvent.ACTION_UP -> {
+                        removeCallbacks(longPress)
+                        if (!opened && abs(e.rawX - downX) < 8 * d && abs(e.rawY - downY) < 8 * d) open()
+                    }
+                    MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
                 }
                 true
             }
@@ -210,6 +245,13 @@ class EdgeService : Service() {
         private const val NOTIFICATION_ID = 42
         private const val HANDLE_DP = 150
         const val ACTION_STOP = "app.thetahatch.home.edge.STOP"
+        const val ACTION_PAUSE = "app.thetahatch.home.edge.PAUSE"
+        const val ACTION_RESUME = "app.thetahatch.home.edge.RESUME"
+        const val PAUSE_MS = 10 * 60_000L
+
+        /** 一時的に隠している間の終わり（ミリ秒）。0 は隠していない。 */
+        @Volatile var pausedUntil = 0L
+        fun isPaused(now: Long = System.currentTimeMillis()) = pausedUntil > now
         const val ACTION_OPEN = "app.thetahatch.home.edge.OPEN"
         const val EXTRA_FORWARD = "forward"
 
