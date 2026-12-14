@@ -14,4 +14,6 @@
     <string name="quick_photo_long">写真を撮って、送り先を選ぶ</string>
     <string name="voice_app">声でアプリ</string>
     <string name="voice_app_long">声でアプリを開く（呼び名でも）</string>
+    <!-- NETWATCH -->
+    <string name="netwatch">通信みまもり</string>
 </resources>

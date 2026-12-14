@@ -327,6 +327,7 @@ fun SettingsPanel(model: HomeModel) {
                     if (rc != null) FlowRow2 { PillButton("再接続のショートカットを外す", { model.removeShortcut(rc.id) }) }
                     Gap(18.dp)
                 }
+                if (page == "connect") app.thetahatch.home.netwatch.NetWatchSettings() // NETWATCH
                 if (page == "tools") {
                     SectionTitle("SHORTCUT / ほかのアプリからタブを出す", Modifier.padding(horizontal = 10.dp))
                     Note("「タブを出す」で、端をなぞったときと同じタブを、今のアプリの上に出せます（エッジがオフでも使えます）。Dimple などショートカットを置けるアプリでは、このアプリの「タブを出す」ショートカットを選びます。Galaxy のモードとルーチンでは「アプリを開く」で、アプリの一覧の「タブを出す」を選びます。自動化アプリからは app.thetahatch.home.SHOW_TABS（アクティビティ）でも呼べます。")
