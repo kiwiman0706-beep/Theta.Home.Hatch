@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- タイムライン：通話の記録（着信・発信・不在）と録音を 1 組で出す。使う人が「通話」を選んだときにだけ許可を求める -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- 天気：おおよその位置（任意。地名で選ぶこともできる） -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- One UI に合わせる：HUD の壁紙を設定する -->
@@ -224,6 +226,15 @@
             android:foregroundServiceType="microphone" />
 
         <!-- エッジ：ほかのアプリの上に重ねる透けた画面（ホームと同じタブと中身）。自分のタスクで、最近の一覧には出さない -->
+        <!-- タイムラインの全画面 -->
+        <activity
+            android:name=".timeline.TimelineActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:label="タイムライン"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.HomeHatch" />
+
         <activity
             android:name=".edge.EdgeActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"

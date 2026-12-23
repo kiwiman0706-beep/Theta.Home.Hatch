@@ -1175,12 +1175,43 @@ class ScreenshotTest {
         shot("aurum-cover")
     }
 
+    private fun timelineSample(): List<app.thetahatch.home.data.TimelineItem> {
+        val now = System.currentTimeMillis()
+        val m = 60_000L
+        val img = android.net.Uri.parse("content://media/external/images/media/1")
+        return (0 until 7).map { app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.PHOTO, now - 50 * m - it * 3 * m, "IMG_$it.jpg", img, "image/jpeg") } + listOf(
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.CALL, now - 20 * m, "山田 太郎", sub = "090-1234-5678", dir = app.thetahatch.home.data.CallDir.IN, seconds = 192, recording = android.net.Uri.parse("content://media/a/1")),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.LINE, now - 10 * m, "家族", sub = "母：今日は何時に帰る？"),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.CALL, now - 5 * m, "0312345678", dir = app.thetahatch.home.data.CallDir.MISSED),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.VIDEO, now - 26 * 60 * m, "VID_1.mp4", img, "video/mp4"),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.LINE, now - 27 * 60 * m, "仕事", sub = "佐藤：資料ありがとうございます"),
+        )
+    }
+
+    /** タイムラインの全画面：時間の軸・大きなカード・通話と録音・LINE。 */
+    @Test
+    @Config(qualifiers = "w904dp-h1104dp-xhdpi")
+    fun timelineFull() {
+        app.thetahatch.home.data.Timeline.fake = timelineSample()
+        try {
+            launch("aurum")
+            compose.waitForIdle()
+            val s = androidx.test.core.app.ActivityScenario.launch(app.thetahatch.home.timeline.TimelineActivity::class.java)
+            compose.mainClock.advanceTimeBy(800)
+            s.onActivity { a -> a.window.decorView.rootView.captureRoboImage("build/screenshots/timeline-full.png") }
+            s.close()
+        } finally {
+            app.thetahatch.home.data.Timeline.fake = null
+        }
+    }
+
     /** タイムラインのタブ：種類と期間の札（写真が無いときは案内）。 */
     @Test
     @Config(qualifiers = "w360dp-h860dp-xxhdpi")
     fun timelineTab() {
         launch()
         compose.waitForIdle()
+        app.thetahatch.home.data.Timeline.fake = timelineSample()
         var id = ""
         scenario!!.onActivity { a -> val m = (a.application as HomeApp).model; id = m.addBoardTab("timeline").first.id; m.toggle(id) }
         compose.waitForIdle()
@@ -1188,6 +1219,7 @@ class ScreenshotTest {
         compose.onNodeWithText("7 日").assertExists()
         compose.onNodeWithText("写真").assertExists()
         shot("timeline-tab")
+        app.thetahatch.home.data.Timeline.fake = null
     }
 
     /** テーマの絵：作ったボタンの絵柄（ここでは見本の赤い丸）が、線の記号の代わりに出る。 */

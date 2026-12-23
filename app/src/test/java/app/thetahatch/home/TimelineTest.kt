@@ -60,3 +60,77 @@ class TimelineTest {
         assertTrue(Timeline.dayLabel(today - 5 * Timeline.DAY, now).matches(Regex("\\d+/\\d+（.）")))
     }
 }
+
+/** 通話と録音の組・録音の名前・LINE の記録。 */
+@RunWith(RobolectricTestRunner::class)
+class TimelineSourcesTest {
+    private val min = 60_000L
+
+    @Test
+    fun pairsCallsWithRecordings() {
+        val t = 1_700_000_000_000L
+        val calls = listOf(
+            Timeline.Call(t, 125, app.thetahatch.home.data.CallDir.IN, "山田", "09012345678"),
+            Timeline.Call(t + 60 * min, 0, app.thetahatch.home.data.CallDir.MISSED, "", "0312345678"),
+        )
+        val recs = listOf(
+            Timeline.Recording(android.net.Uri.parse("content://a/1"), "通話録音 山田_231114_224500.m4a", t + 130_000),
+            Timeline.Recording(android.net.Uri.parse("content://a/2"), "通話録音 佐藤_231115_090000.m4a", t + 5 * 60 * min),
+        )
+        val items = Timeline.pairCalls(calls, recs)
+        assertEquals(3, items.size)
+        // 2 分 5 秒の着信と、終わりの 5 秒後に書かれた録音が 1 組
+        assertEquals("content://a/1", items[0].recording.toString())
+        assertEquals("09012345678", items[0].sub)
+        // 不在着信（0 秒）には録音を付けない
+        assertEquals(null, items[1].recording)
+        assertEquals("0312345678", items[1].title)
+        // 組にならない録音は「録音だけ」で、ファイル名から名前
+        assertEquals(app.thetahatch.home.data.CallDir.RECORDING_ONLY, items[2].dir)
+        assertEquals("佐藤", items[2].title)
+        // 通話は束ねない
+        val rows = Timeline.build(items, TimelineKind.entries.toSet(), t + 6 * 60 * min, 3)
+        assertTrue(rows.none { it is TimelineRow.Stack })
+    }
+
+    @Test
+    fun recordingNames() {
+        assertEquals("山田 太郎", Timeline.recordingName("通話録音 山田 太郎_241215_103000.m4a"))
+        assertEquals("09012345678", Timeline.recordingName("Call recording 09012345678_241215_103000.m4a"))
+        assertEquals("memo.m4a", Timeline.recordingName("memo.m4a").let { if (it == "memo") "memo.m4a" else it })
+    }
+
+    @Test
+    fun lineLogKeepsSevenDaysWithoutDuplicates() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val log = app.thetahatch.home.notify.NoticeLog
+        log.clear(ctx)
+        val now = 1_700_000_000_000L
+        val e = { t: Long, x: String -> app.thetahatch.home.notify.NoticeLog.Entry(t, "家族", "母", x, "room1") }
+        log.add(ctx, listOf(e(now - 8 * 24 * 60 * min, "古い"), e(now - min, "おはよう")), now)
+        log.add(ctx, listOf(e(now - min, "おはよう"), e(now, "今どこ？")), now)
+        val all = log.read(ctx)
+        assertEquals(listOf("おはよう", "今どこ？"), all.map { it.text })
+        val items = Timeline.line(ctx, 0)
+        assertEquals("家族", items.first().title)
+        assertEquals("母：おはよう", items.first().sub)
+        assertEquals("room1", items.first().shortcut)
+        log.clear(ctx)
+    }
+}
+
+/** 前に種類を選んだ人にも、後から足した種類（通話・LINE）は出る。 */
+@RunWith(RobolectricTestRunner::class)
+class TimelineKindsTest {
+    @Test
+    fun newKindsShowForOldChoices() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<HomeApp>()
+        app.store.prefs.edit().clear().putStringSet("timelineKinds", setOf("VIDEO")).commit()
+        val m = HomeModel(app)
+        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL, TimelineKind.LINE), m.timelineKinds)
+        // 一度選び直したら、その選び方を守る
+        m.toggleTimelineKind(TimelineKind.LINE)
+        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL), HomeModel(app).timelineKinds)
+    }
+}
+

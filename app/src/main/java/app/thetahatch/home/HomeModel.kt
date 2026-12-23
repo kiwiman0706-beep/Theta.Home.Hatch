@@ -2,6 +2,7 @@ package app.thetahatch.home
 
 import app.thetahatch.home.drive.Gmail
 import app.thetahatch.home.data.TimelineKind
+import app.thetahatch.home.notify.NoticeLog
 import app.thetahatch.home.data.Stickies
 import app.thetahatch.home.data.Sticky
 import app.thetahatch.home.data.PeopleLinks
@@ -366,16 +367,34 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** タイムライン：出す種類（覚える）と期間（3 日・7 日）。 */
     var timelineKinds by mutableStateOf(
         store.prefs.getStringSet("timelineKinds", null)?.mapNotNull { k -> runCatching { TimelineKind.valueOf(k) }.getOrNull() }?.toSet()
+            ?.let { saved ->
+                // 後から足した種類（通話・LINE など）は、前に選んだことが無ければ出す
+                val known = store.prefs.getStringSet("timelineKindsKnown", null) ?: setOf("PHOTO", "VIDEO")
+                saved + TimelineKind.entries.filter { it.name !in known }
+            }
             ?: TimelineKind.entries.toSet(),
     ); private set
     var timelineDays by mutableStateOf(store.prefs.getInt("timelineDays", 3)); private set
 
     fun toggleTimelineKind(k: TimelineKind) {
         timelineKinds = if (k in timelineKinds) timelineKinds - k else timelineKinds + k
-        store.prefs.edit().putStringSet("timelineKinds", timelineKinds.map { it.name }.toSet()).apply()
+        store.prefs.edit().putStringSet("timelineKinds", timelineKinds.map { it.name }.toSet())
+            .putStringSet("timelineKindsKnown", TimelineKind.entries.map { it.name }.toSet()).apply()
     }
 
     fun changeTimelineDays(d: Int) { timelineDays = d; store.prefs.edit().putInt("timelineDays", d).apply() }
+
+    /** タイムラインを読み直すきっかけ（許可を得たとき・記録の設定を変えたとき）。 */
+    var timelineTick by mutableStateOf(0)
+
+    /** LINE の通知をタイムラインのために残すか（端末の中に 7 日分）。 */
+    var lineLog by mutableStateOf(store.prefs.getBoolean(NoticeLog.PREF, true)); private set
+    fun changeLineLog(on: Boolean) {
+        lineLog = on
+        store.prefs.edit().putBoolean(NoticeLog.PREF, on).apply()
+        if (!on) NoticeLog.clear(ctx)
+        timelineTick++
+    }
     private var hatchCheckedAt = 0L
     /** ホームに戻ったときに増える（棚など、ほかのアプリの中身を読み直すきっかけ）。 */
     var resumeTick by mutableStateOf(0)

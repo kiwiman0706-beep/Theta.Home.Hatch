@@ -70,6 +70,8 @@ class HatchNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // タイムライン：LINE の通知は端末の中に 7 日分残す（切れる設定あり）
+        if (sbn.packageName == Notice.LINE && NoticeLog.enabled(this)) runCatching { NoticeLog.add(this, NoticeLog.entriesOf(sbn)) }
         if (watched(sbn.packageName)) refresh()
     }
 

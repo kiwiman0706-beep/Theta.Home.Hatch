@@ -6,11 +6,18 @@ import android.net.Uri
 import android.provider.MediaStore
 import java.util.Calendar
 
-/** タイムラインに並べるものの種類（段階 1 は写真・動画。メモ・通話・DL・予定・通知はあとから）。 */
+/** タイムラインに並べるものの種類（メモ・DL・予定はあとから）。 */
 enum class TimelineKind(val label: String) {
     PHOTO("写真"),
     VIDEO("動画"),
+    /** 通話（着信・発信・不在）と、その録音（Galaxy の自動録音）を 1 組で。 */
+    CALL("通話"),
+    /** 届いた LINE の通知（端末の中に 7 日分だけ残したもの）。 */
+    LINE("LINE"),
 }
+
+/** 通話の向き。 */
+enum class CallDir { IN, OUT, MISSED, REJECTED, RECORDING_ONLY }
 
 /** タイムラインの 1 つ。time はミリ秒。uri を押すと開く。 */
 data class TimelineItem(
@@ -19,6 +26,14 @@ data class TimelineItem(
     val title: String,
     val uri: Uri? = null,
     val mime: String? = null,
+    /** 補い（通話の番号・LINE の送り主と本文など）。 */
+    val sub: String = "",
+    /** 通話：向きと長さ（秒）、録音のファイル。 */
+    val dir: CallDir? = null,
+    val seconds: Long = 0,
+    val recording: Uri? = null,
+    /** LINE：トークのショートカット（押すとそのトークを開く）。 */
+    val shortcut: String? = null,
 )
 
 /** 画面の 1 行：日の見出し・1 つ・束（続けて撮った写真・動画）。 */
@@ -114,6 +129,87 @@ object Timeline {
         return out
     }
 
+    /** 通話の録音（Galaxy の自動録音は Recordings/Call に入る）。名前・時刻・URI。 */
+    data class Recording(val uri: Uri, val name: String, val time: Long)
+
+    fun recordings(context: Context, from: Long): List<Recording> {
+        val out = ArrayList<Recording>()
+        val base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.RELATIVE_PATH)
+        val sel = "${MediaStore.MediaColumns.DATE_MODIFIED} >= ? AND (${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?)"
+        runCatching {
+            context.contentResolver.query(base, cols, sel, arrayOf((from / 1000).toString(), "%Recordings/Call%", "%Call%"), null)?.use { c ->
+                while (c.moveToNext()) out += Recording(ContentUris.withAppendedId(base, c.getLong(0)), c.getString(1) ?: "", c.getLong(2) * 1000)
+            }
+        }
+        return out
+    }
+
+    /** 通話の記録（通話履歴の許可があるときだけ）。 */
+    data class Call(val time: Long, val seconds: Long, val dir: CallDir, val name: String, val number: String)
+
+    fun callLog(context: Context, from: Long): List<Call> {
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != android.content.pm.PackageManager.PERMISSION_GRANTED) return emptyList()
+        val out = ArrayList<Call>()
+        val cols = arrayOf(android.provider.CallLog.Calls.DATE, android.provider.CallLog.Calls.DURATION, android.provider.CallLog.Calls.TYPE,
+            android.provider.CallLog.Calls.CACHED_NAME, android.provider.CallLog.Calls.NUMBER)
+        runCatching {
+            context.contentResolver.query(android.provider.CallLog.Calls.CONTENT_URI, cols, "${android.provider.CallLog.Calls.DATE} >= ?", arrayOf(from.toString()), "${android.provider.CallLog.Calls.DATE} DESC")?.use { c ->
+                while (c.moveToNext()) {
+                    val dir = when (c.getInt(2)) {
+                        android.provider.CallLog.Calls.INCOMING_TYPE -> CallDir.IN
+                        android.provider.CallLog.Calls.OUTGOING_TYPE -> CallDir.OUT
+                        android.provider.CallLog.Calls.REJECTED_TYPE, android.provider.CallLog.Calls.BLOCKED_TYPE -> CallDir.REJECTED
+                        else -> CallDir.MISSED
+                    }
+                    out += Call(c.getLong(0), c.getLong(1), dir, c.getString(3).orEmpty(), c.getString(4).orEmpty())
+                }
+            }
+        }
+        return out
+    }
+
+    /**
+     * 通話と録音を 1 組にする。録音のファイルは通話が終わったころに書かれるので、
+     * 「通話の始まり − 1 分」〜「終わり ＋ 3 分」に書かれた、いちばん近い録音を選ぶ（1 つの録音は 1 回だけ使う）。
+     * 組にならなかった録音は、録音だけの通話として出す。
+     */
+    fun pairCalls(calls: List<Call>, recs: List<Recording>): List<TimelineItem> {
+        val left = recs.toMutableList()
+        val items = calls.map { c ->
+            val end = c.time + c.seconds * 1000
+            val rec = if (c.seconds > 0) left.filter { it.time in (c.time - 60_000)..(end + 180_000) }.minByOrNull { kotlin.math.abs(it.time - end) } else null
+            rec?.let { left.remove(it) }
+            TimelineItem(
+                TimelineKind.CALL, c.time, c.name.ifEmpty { c.number.ifEmpty { "非通知" } },
+                sub = if (c.name.isNotEmpty()) c.number else "", dir = c.dir, seconds = c.seconds, recording = rec?.uri,
+            )
+        }
+        return items + left.map { r ->
+            TimelineItem(TimelineKind.CALL, r.time, recordingName(r.name), dir = CallDir.RECORDING_ONLY, recording = r.uri, mime = "audio/*")
+        }
+    }
+
+    /** 録音のファイル名から相手の名前を取り出す（「通話録音 山田_241215_103000.m4a」など）。取れなければファイル名。 */
+    fun recordingName(file: String): String {
+        val base = file.substringBeforeLast('.').replace(Regex("^(通話録音|Call recording|Call)[ _-]*", RegexOption.IGNORE_CASE), "")
+        return base.replace(Regex("[_ -]+\\d{6}[_ -]\\d{4,6}$"), "").ifBlank { file }
+    }
+
+    /** LINE の通知の記録（端末の中に残したもの）。 */
+    fun line(context: Context, from: Long): List<TimelineItem> =
+        app.thetahatch.home.notify.NoticeLog.read(context, from).map { e ->
+            TimelineItem(TimelineKind.LINE, e.time, e.room.ifEmpty { "LINE" }, sub = listOf(e.sender, e.text).filter { it.isNotEmpty() && it != e.room }.joinToString("：").ifEmpty { e.text }, shortcut = e.shortcut)
+        }
+
     /** すべての取り出し口から読む（通信しない。メインスレッドでは呼ばない）。 */
-    fun load(context: Context, now: Long, days: Int): List<TimelineItem> = media(context, since(now, days))
+    /** 試験用：読み込む代わりに出すもの。 */
+    @androidx.annotation.VisibleForTesting
+    var fake: List<TimelineItem>? = null
+
+    fun load(context: Context, now: Long, days: Int): List<TimelineItem> {
+        fake?.let { return it }
+        val from = since(now, days)
+        return media(context, from) + pairCalls(callLog(context, from), recordings(context, from)) + line(context, from)
+    }
 }
