@@ -14,6 +14,10 @@ enum class TimelineKind(val label: String) {
     CALL("通話"),
     /** 届いた LINE の通知（端末の中に 7 日分だけ残したもの）。 */
     LINE("LINE"),
+    /** カレンダーの予定（全画面の広い画面では左の列に）。 */
+    EVENT("予定"),
+    /** ホームで探した言葉。 */
+    SEARCH("検索"),
 }
 
 /** 通話の向き。 */
@@ -34,6 +38,11 @@ data class TimelineItem(
     val recording: Uri? = null,
     /** LINE：トークのショートカット（押すとそのトークを開く）。 */
     val shortcut: String? = null,
+    /** 予定：カレンダーの色・終わり・終日・予定の id。 */
+    val color: Int = 0,
+    val end: Long = 0,
+    val allDay: Boolean = false,
+    val eventId: Long = 0,
 )
 
 /** 画面の 1 行：日の見出し・1 つ・束（続けて撮った写真・動画）。 */
@@ -203,6 +212,21 @@ object Timeline {
         }
 
     /** すべての取り出し口から読む（通信しない。メインスレッドでは呼ばない）。 */
+    /** カレンダーの予定（予定の読み取りの許可があるときだけ）。期間の始まり〜明日の終わりまで。 */
+    fun events(context: Context, from: Long, now: Long): List<TimelineItem> {
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) return emptyList()
+        return runCatching { app.thetahatch.home.data.Calendar.range(context, from, startOfDay(now) + 2 * DAY) }.getOrDefault(emptyList()).map { e ->
+            TimelineItem(
+                TimelineKind.EVENT, e.localBegin, e.title.ifBlank { "（題なし）" }, sub = e.location.orEmpty(),
+                color = e.color, end = e.localEnd, allDay = e.allDay, eventId = e.eventId,
+            )
+        }
+    }
+
+    /** ホームで探した言葉。 */
+    fun searches(context: Context, from: Long): List<TimelineItem> =
+        SearchLog.read(context.getSharedPreferences("home", Context.MODE_PRIVATE), from).map { TimelineItem(TimelineKind.SEARCH, it.time, it.text) }
+
     /** 試験用：読み込む代わりに出すもの。 */
     @androidx.annotation.VisibleForTesting
     var fake: List<TimelineItem>? = null
@@ -210,6 +234,7 @@ object Timeline {
     fun load(context: Context, now: Long, days: Int): List<TimelineItem> {
         fake?.let { return it }
         val from = since(now, days)
-        return media(context, from) + pairCalls(callLog(context, from), recordings(context, from)) + line(context, from)
+        return media(context, from) + pairCalls(callLog(context, from), recordings(context, from)) + line(context, from) +
+            events(context, from, now) + searches(context, from)
     }
 }

@@ -62,7 +62,7 @@ import java.util.Date
 import java.util.Locale
 
 /** タイムラインで押したときの開き方（タブとフル画面で、開く仕組みが違うので渡す）。 */
-class TimelineOpen(val media: (TimelineItem, List<TimelineItem>) -> Unit, val start: (Intent) -> Unit, val line: (String?) -> Unit)
+class TimelineOpen(val media: (TimelineItem, List<TimelineItem>) -> Unit, val start: (Intent) -> Unit, val line: (String?) -> Unit, val search: (String) -> Unit = {})
 
 /** 種類ごとの色。LINE は緑。 */
 @Composable
@@ -73,24 +73,30 @@ internal fun kindColor(k: TimelineKind): Color {
         TimelineKind.VIDEO -> p.accent2
         TimelineKind.CALL -> p.widget
         TimelineKind.LINE -> Color(0xFF06C755)
+        TimelineKind.EVENT -> p.accent3
+        TimelineKind.SEARCH -> p.muted
     }
 }
 
+/** 予定を開く（カレンダーのアプリで）。 */
+internal fun eventIntent(id: Long): Intent =
+    Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
 /** 読み込み（期間・ホームに戻るたびに読み直す）と、行への組み立て。 */
 @Composable
-internal fun timelineRows(model: HomeModel): Pair<List<TimelineItem>?, List<TimelineRow>?> {
+internal fun timelineRows(model: HomeModel, exclude: Set<TimelineKind> = emptySet()): Pair<List<TimelineItem>?, List<TimelineRow>?> {
     val ctx = LocalContext.current
     val days = model.timelineDays
     val items by produceState<List<TimelineItem>?>(null, days, model.resumeTick, model.timelineTick) {
         value = withContext(Dispatchers.IO) { Timeline.load(ctx, System.currentTimeMillis(), days) }
     }
-    val rows = remember(items, model.timelineKinds, days) { items?.let { Timeline.build(it, model.timelineKinds, System.currentTimeMillis(), days) } }
+    val rows = remember(items, model.timelineKinds, days, exclude) { items?.let { Timeline.build(it, model.timelineKinds - exclude, System.currentTimeMillis(), days) } }
     return items to rows
 }
 
 /** 種類の札（件数つき）と期間。通話を選ぶと、通話履歴の許可を求める。 */
 @Composable
-internal fun TimelineFilters(model: HomeModel, items: List<TimelineItem>?, askCallLog: () -> Unit) {
+internal fun TimelineFilters(model: HomeModel, items: List<TimelineItem>?, askCallLog: () -> Unit, askCalendar: () -> Unit = {}) {
     val p = LocalPalette.current
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         TimelineKind.entries.forEach { k ->
@@ -103,6 +109,7 @@ internal fun TimelineFilters(model: HomeModel, items: List<TimelineItem>?, askCa
                     .clickable(onClickLabel = k.label) {
                         model.toggleTimelineKind(k)
                         if (k == TimelineKind.CALL && !on) askCallLog()
+                        if (k == TimelineKind.EVENT && !on) askCalendar()
                     }.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -127,13 +134,17 @@ fun TimelineView(model: HomeModel) {
         media = { it, sib -> it.uri?.let { u -> openFile(model, actions, app.thetahatch.home.data.ViewItem(u, it.title, it.mime), sib.mapNotNull { s -> s.uri?.let { su -> app.thetahatch.home.data.ViewItem(su, s.title, s.mime) } }) } },
         start = actions.start,
         line = { sc -> model.openTalk(app.thetahatch.home.notify.Notice.LINE, sc.orEmpty(), actions.start) },
+        search = { q -> model.close(); model.query = q },
     )
+    fun askCalendar() {
+        if (!model.has(android.Manifest.permission.READ_CALENDAR)) actions.requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR)) { model.timelineTick++ }
+    }
     fun askCallLog() {
         if (!model.has(android.Manifest.permission.READ_CALL_LOG)) actions.requestPermissions(arrayOf(android.Manifest.permission.READ_CALL_LOG)) { model.timelineTick++ }
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TimelineFilters(model, items, ::askCallLog) }
+            Box(Modifier.weight(1f)) { TimelineFilters(model, items, ::askCallLog, ::askCalendar) }
             PillButton("⤢ 全画面", { actions.start(Intent(ctx, app.thetahatch.home.timeline.TimelineActivity::class.java)) })
         }
         TimelineList(model, items, rows, open, compact = true)
@@ -158,7 +169,7 @@ internal fun TimelineList(model: HomeModel, items: List<TimelineItem>?, rows: Li
                 when (r) {
                     is TimelineRow.Day -> stickyHeader(key = "d${r.start}") { DayHeader(r, rows, compact) }
                     is TimelineRow.One -> item(key = "o${r.item.kind}${r.item.time}${r.item.uri}${r.item.title}") {
-                        Spine(r.item.time, kindColor(r.item.kind), compact) { ItemCard(r.item, media, open, compact) }
+                        Spine(r.item.time, kindColor(r.item.kind), compact, if (r.item.allDay) "終日" else null) { ItemCard(r.item, media, open, compact) }
                     }
                     is TimelineRow.Stack -> item(key = "s${r.items.first().time}${r.items.first().uri}") {
                         val k = r.items.first().time
@@ -194,10 +205,10 @@ private fun DayHeader(d: TimelineRow.Day, rows: List<TimelineRow>, compact: Bool
 
 /** 左に時刻、その右に縦の線と種類の色の点、右にカード。 */
 @Composable
-private fun Spine(time: Long, color: Color, compact: Boolean, content: @Composable () -> Unit) {
+private fun Spine(time: Long, color: Color, compact: Boolean, label: String? = null, content: @Composable () -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-        Text(hm(time), color = p.muted, fontSize = 12.sp, fontFamily = Hud.mono, modifier = Modifier.width(if (compact) 42.dp else 52.dp).padding(top = 12.dp))
+        Text(label ?: hm(time), color = p.muted, fontSize = 12.sp, fontFamily = Hud.mono, modifier = Modifier.width(if (compact) 42.dp else 52.dp).padding(top = 12.dp))
         Box(Modifier.width(20.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.line))
             Box(Modifier.padding(top = 14.dp).size(10.dp).clip(CircleShape).background(color).border(2.dp, p.bg, CircleShape))
@@ -234,6 +245,15 @@ private fun ItemCard(it: TimelineItem, media: List<TimelineItem>, open: Timeline
             }
         }
         TimelineKind.CALL -> CallCard(it, open, compact)
+        TimelineKind.EVENT -> Card({ open.start(eventIntent(it.eventId)) }, "予定を開く") { EventLine(it) }
+        TimelineKind.SEARCH -> Row(
+            Modifier.clip(RoundedCornerShape(50)).border(1.dp, p.line, RoundedCornerShape(50)).clickable(onClickLabel = "もう一度探す") { open.search(it.title) }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GlyphIcon(Glyph.SEARCH, p.muted, 14.dp)
+            Text("「${it.title}」を探した", color = p.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         TimelineKind.LINE -> Card({ open.line(it.shortcut) }, "トークを開く") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF06C755)), contentAlignment = Alignment.Center) {
@@ -345,3 +365,49 @@ fun Toggle2(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
         androidx.compose.material3.Switch(checked = value, onCheckedChange = onChange)
     }
 }
+
+/** 予定の 1 行：カレンダーの色の帯・時刻（終日）・題・場所。 */
+@Composable
+internal fun EventLine(it: TimelineItem, now: Long = System.currentTimeMillis()) {
+    val p = LocalPalette.current
+    val past = !it.allDay && it.end in 1 until now
+    val current = !it.allDay && now in it.time until it.end
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(if (it.color != 0) Color(it.color) else p.accent3))
+        Column(Modifier.weight(1f)) {
+            Text(it.title, color = if (past) p.faint else p.fg, fontSize = 14.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val time = if (it.allDay) "終日" else "${hm(it.time)}–${hm(it.end)}"
+            Text(time + (if (it.sub.isNotEmpty()) " · ${it.sub}" else "") + (if (current) " · 今" else ""), color = if (current) p.accent else p.faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** 全画面の広い画面で、左に出す予定の列（日ごと。終日が先）。 */
+@Composable
+internal fun AgendaColumn(items: List<TimelineItem>?, open: TimelineOpen, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val now = System.currentTimeMillis()
+    val events = items.orEmpty().filter { it.kind == TimelineKind.EVENT }
+    val byDay = events.groupBy { Timeline.startOfDay(it.time) }.toSortedMap(compareByDescending { it })
+    LazyColumn(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)) {
+                GlyphIcon(Glyph.CALENDAR, kindColor(TimelineKind.EVENT), 18.dp)
+                Text("SCHEDULE", color = p.fg, fontSize = 18.sp, fontFamily = Hud.display, letterSpacing = 2.sp)
+                Text("予定", color = p.muted, fontSize = 12.sp)
+            }
+        }
+        if (events.isEmpty()) item { Note("この期間の予定はありません（予定の読み取りの許可が要ります）") }
+        byDay.forEach { (day, list) ->
+            item(key = "ad$day") {
+                Text(Timeline.dayLabel(day, now) + "  " + SimpleDateFormat("M/d", Locale.US).format(Date(day)), color = if (day == Timeline.startOfDay(now)) p.accent else p.muted, fontSize = 13.sp, fontFamily = Hud.mono, modifier = Modifier.padding(top = 10.dp))
+            }
+            list.sortedWith(compareBy({ !it.allDay }, { it.time })).forEach { e ->
+                item(key = "ae${e.eventId}${e.time}") {
+                    Card({ open.start(eventIntent(e.eventId)) }, "予定を開く") { EventLine(e, now) }
+                }
+            }
+        }
+    }
+}
+

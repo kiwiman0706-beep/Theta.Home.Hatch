@@ -288,7 +288,24 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     }
 
     var settingsOpen by mutableStateOf(false)
-    var query by mutableStateOf("")
+    private var queryText by mutableStateOf("")
+
+    /** ホームの検索の箱。使い終わって空にしたとき、探した言葉をタイムラインのために残す（端末の中だけ）。 */
+    var query: String
+        get() = queryText
+        set(v) {
+            if (v.isBlank() && queryText.isNotBlank() && searchLog) app.thetahatch.home.data.SearchLog.add(store.prefs, queryText)
+            queryText = v
+        }
+
+    /** 探した言葉を残すか（タイムラインに出す）。 */
+    var searchLog by mutableStateOf(store.prefs.getBoolean("searchLogOn", true)); private set
+    fun changeSearchLog(on: Boolean) {
+        searchLog = on
+        store.prefs.edit().putBoolean("searchLogOn", on).apply()
+        if (!on) app.thetahatch.home.data.SearchLog.clear(store.prefs)
+        timelineTick++
+    }
     var focusSearch by mutableStateOf(0); private set
 
     var apps by mutableStateOf<List<AppEntry>>(emptyList()); private set
@@ -535,6 +552,8 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
             else -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/" + if (text.isEmpty()) "" else "search?q=" + Uri.encode(text)))
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         start(intent)
+        // 箱を通さずに探したとき（声など）も残す
+        if (searchLog && text.isNotEmpty() && queryText.isBlank()) app.thetahatch.home.data.SearchLog.add(store.prefs, text)
         query = ""
     }
 

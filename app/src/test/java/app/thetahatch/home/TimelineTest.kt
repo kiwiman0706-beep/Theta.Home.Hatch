@@ -1,5 +1,6 @@
 package app.thetahatch.home
 
+import app.thetahatch.home.data.SearchLog
 import app.thetahatch.home.data.Timeline
 import app.thetahatch.home.data.TimelineItem
 import app.thetahatch.home.data.TimelineKind
@@ -127,10 +128,34 @@ class TimelineKindsTest {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<HomeApp>()
         app.store.prefs.edit().clear().putStringSet("timelineKinds", setOf("VIDEO")).commit()
         val m = HomeModel(app)
-        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL, TimelineKind.LINE), m.timelineKinds)
+        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL, TimelineKind.LINE, TimelineKind.EVENT, TimelineKind.SEARCH), m.timelineKinds)
         // 一度選び直したら、その選び方を守る
         m.toggleTimelineKind(TimelineKind.LINE)
-        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL), HomeModel(app).timelineKinds)
+        assertEquals(setOf(TimelineKind.VIDEO, TimelineKind.CALL, TimelineKind.EVENT, TimelineKind.SEARCH), HomeModel(app).timelineKinds)
+    }
+}
+
+/** 探した言葉の記録：箱を空にしたときに残す、5 分以内の同じ言葉は 1 度、切ると消える。 */
+@RunWith(RobolectricTestRunner::class)
+class SearchLogTest {
+    @Test
+    fun recordsWhenCleared() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<HomeApp>()
+        ctx.store.prefs.edit().clear().commit()
+        val m = HomeModel(ctx)
+        m.query = "天気 東京"
+        m.query = ""
+        m.query = "天気 東京"
+        m.query = ""
+        m.query = "x"
+        m.query = ""
+        val log = SearchLog.read(ctx.store.prefs)
+        assertEquals(listOf("天気 東京"), log.map { it.text })
+        assertEquals("天気 東京", Timeline.searches(ctx, 0).single().title)
+        m.changeSearchLog(false)
+        m.query = "もう残さない"
+        m.query = ""
+        assertTrue(SearchLog.read(ctx.store.prefs).isEmpty())
     }
 }
 
