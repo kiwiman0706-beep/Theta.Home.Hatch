@@ -168,6 +168,26 @@ class GDrive(context: Context, private val prefs: SharedPreferences) {
         return if (query.order == "viewed" && query.text.isBlank()) out else out.sortedByDescending { it.modified }
     }
 
+    /**
+     * 期間の中に自分が作った・直したファイル（フォルダ・写真・動画・音は除く）。タイムライン用、最大 200 件。
+     * 作成は自分が持ち主のものだけ、更新は自分が直した時刻（modifiedByMeTime）で。
+     */
+    fun recent(t: String, from: Long): List<app.thetahatch.home.data.TimelineItem> {
+        val q = "trashed = false and mimeType != '$FOLDER' and not mimeType contains 'image/' and not mimeType contains 'video/' and not mimeType contains 'audio/'" +
+            " and modifiedTime > '" + java.time.Instant.ofEpochMilli(from).toString() + "'"
+        val url = "$API/files?q=" + enc(q) +
+            "&pageSize=200&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&orderBy=" + enc("modifiedTime desc") +
+            "&fields=" + enc("files(id,name,mimeType,createdTime,modifiedByMeTime,ownedByMe,webViewLink)")
+        val a = JSONObject(get(t, url)).optJSONArray("files") ?: return emptyList()
+        fun time(o: JSONObject, k: String) = runCatching { java.time.Instant.parse(o.optString(k)).toEpochMilli() }.getOrDefault(0L)
+        return (0 until a.length()).map { a.getJSONObject(it) }.flatMap { o ->
+            val mime = o.optString("mimeType")
+            val link = o.optString("webViewLink").ifEmpty { null }?.let { android.net.Uri.parse(it) }
+            val created = if (o.optBoolean("ownedByMe")) time(o, "createdTime") else 0L
+            app.thetahatch.home.data.Timeline.fileItems(o.optString("name"), created, time(o, "modifiedByMeTime"), from, link, mime, " · " + driveKind(mime))
+        }
+    }
+
     /** ファイルを端末へ取得する。Google ドキュメントは取得できない（リンクで開く）。 */
     fun download(t: String, item: Item, dest: File) {
         val c = open(t, "$API/files/${enc(item.id)}?alt=media&supportsAllDrives=true", 60_000)
@@ -241,6 +261,16 @@ class GDrive(context: Context, private val prefs: SharedPreferences) {
     }
 
     companion object {
+        /** ドライブのファイルの種類の名前（タイムラインの小さな字）。 */
+        fun driveKind(mime: String): String = when (mime) {
+            "application/vnd.google-apps.document" -> "Google ドキュメント"
+            "application/vnd.google-apps.spreadsheet" -> "Google スプレッドシート"
+            "application/vnd.google-apps.presentation" -> "Google スライド"
+            "application/vnd.google-apps.form" -> "Google フォーム"
+            "application/pdf" -> "ドライブの PDF"
+            else -> "ドライブ"
+        }
+
         const val SCOPE = "https://www.googleapis.com/auth/drive.readonly"
         const val FOLDER = "application/vnd.google-apps.folder"
         const val ROOT = ""

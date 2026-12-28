@@ -1,6 +1,7 @@
 package app.thetahatch.home.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Bitmap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -75,7 +76,16 @@ internal fun kindColor(k: TimelineKind): Color {
         TimelineKind.LINE -> Color(0xFF06C755)
         TimelineKind.EVENT -> p.accent3
         TimelineKind.SEARCH -> p.muted
+        TimelineKind.FILE -> Color(0xFF8E7CF0)
     }
+}
+
+/** ファイルを開く：ドライブはリンク（Google ドキュメントなどのアプリで）、端末のものは種類に合うアプリで。 */
+internal fun fileIntent(it: TimelineItem): Intent {
+    val u = it.uri ?: Uri.EMPTY
+    val i = if (u.scheme == "http" || u.scheme == "https") Intent(Intent.ACTION_VIEW, u)
+    else Intent(Intent.ACTION_VIEW).setDataAndType(u, it.mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
 /** 予定を開く（カレンダーのアプリで）。 */
@@ -88,7 +98,15 @@ internal fun timelineRows(model: HomeModel, exclude: Set<TimelineKind> = emptySe
     val ctx = LocalContext.current
     val days = model.timelineDays
     val items by produceState<List<TimelineItem>?>(null, days, model.resumeTick, model.timelineTick) {
-        value = withContext(Dispatchers.IO) { Timeline.load(ctx, System.currentTimeMillis(), days) }
+        val now = System.currentTimeMillis()
+        val local = withContext(Dispatchers.IO) { Timeline.load(ctx, now, days) }
+        value = local
+        // Google ドライブで作った・直したファイル（つないでいるときだけ。許可の画面は出さない）
+        if (Timeline.fake == null && model.drive.enabled && TimelineKind.FILE in model.timelineKinds) {
+            val t = runCatching { model.drive.token() }.getOrNull() ?: return@produceState
+            val from = Timeline.since(now, days)
+            value = local + withContext(Dispatchers.IO) { Timeline.driveFiles(from, now) { model.drive.recent(t, from) } }
+        }
     }
     val rows = remember(items, model.timelineKinds, days, exclude) { items?.let { Timeline.build(it, model.timelineKinds - exclude, System.currentTimeMillis(), days) } }
     return items to rows
@@ -246,6 +264,17 @@ private fun ItemCard(it: TimelineItem, media: List<TimelineItem>, open: Timeline
         }
         TimelineKind.CALL -> CallCard(it, open, compact)
         TimelineKind.EVENT -> Card({ open.start(eventIntent(it.eventId)) }, "予定を開く") { EventLine(it) }
+        TimelineKind.FILE -> Card({ open.start(fileIntent(it)) }, "ファイルを開く") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(kindColor(TimelineKind.FILE).copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    GlyphIcon(Glyph.FILE, kindColor(TimelineKind.FILE), 18.dp)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(it.title, color = p.fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.sub, color = p.faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
         TimelineKind.SEARCH -> Row(
             Modifier.clip(RoundedCornerShape(50)).border(1.dp, p.line, RoundedCornerShape(50)).clickable(onClickLabel = "もう一度探す") { open.search(it.title) }
                 .padding(horizontal = 12.dp, vertical = 6.dp),

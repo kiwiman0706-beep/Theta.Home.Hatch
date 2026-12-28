@@ -18,6 +18,8 @@ enum class TimelineKind(val label: String) {
     EVENT("予定"),
     /** ホームで探した言葉。 */
     SEARCH("検索"),
+    /** 作った・直したファイル（端末の Documents・Download と Google ドライブ）。 */
+    FILE("ファイル"),
 }
 
 /** 通話の向き。 */
@@ -223,6 +225,60 @@ object Timeline {
         }
     }
 
+    /** 文書として扱うファイルか（写真・動画・音は別の種類で出す）。 */
+    fun isDocument(name: String, mime: String?): Boolean {
+        val m = mime.orEmpty()
+        if (m.startsWith("image/") || m.startsWith("video/") || m.startsWith("audio/")) return false
+        val ext = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        return ext in DOC_EXT || m == "application/pdf" || m.startsWith("text/") || m.contains("officedocument") || m.contains("msword") || m.contains("ms-excel") || m.contains("ms-powerpoint")
+    }
+
+    private val DOC_EXT = setOf(
+        "pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp",
+        "hwp", "pages", "numbers", "key", "epub",
+    )
+
+    /** 1 つのファイルから「作成」「更新」の項目を作る（作ってすぐ直したものは作成だけ）。 */
+    fun fileItems(name: String, created: Long, modified: Long, from: Long, uri: Uri?, mime: String?, where: String): List<TimelineItem> {
+        val out = ArrayList<TimelineItem>(2)
+        if (created >= from && created > 0) out += TimelineItem(TimelineKind.FILE, created, name, uri, mime, sub = "作成" + where)
+        if (modified >= from && modified - created > 5 * 60_000) out += TimelineItem(TimelineKind.FILE, modified, name, uri, mime, sub = "更新" + where)
+        return out
+    }
+
+    /** 端末の Documents・Download で、作った・直した文書（すべてのファイルの許可があるとき）。 */
+    fun files(context: Context, from: Long): List<TimelineItem> {
+        val out = ArrayList<TimelineItem>()
+        val base = MediaStore.Files.getContentUri("external")
+        val cols = arrayOf(
+            MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE,
+            MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.RELATIVE_PATH,
+        )
+        val sel = "(${MediaStore.MediaColumns.DATE_ADDED} >= ? OR ${MediaStore.MediaColumns.DATE_MODIFIED} >= ?) AND " +
+            "(${MediaStore.MediaColumns.RELATIVE_PATH} LIKE 'Documents/%' OR ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE 'Download/%')"
+        val s = (from / 1000).toString()
+        runCatching {
+            context.contentResolver.query(base, cols, sel, arrayOf(s, s), "${MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { c ->
+                while (c.moveToNext() && out.size < 500) {
+                    val name = c.getString(1) ?: continue
+                    val mime = c.getString(2)
+                    if (!isDocument(name, mime)) continue
+                    val dir = (c.getString(5) ?: "").trimEnd('/').substringBefore('/')
+                    out += fileItems(name, c.getLong(3) * 1000, c.getLong(4) * 1000, from, ContentUris.withAppendedId(base, c.getLong(0)), mime, " · " + dir)
+                }
+            }
+        }
+        return out
+    }
+
+    /** Google ドライブの分（読み込みのたびに聞かない。5 分は前の結果を使う。つながらないときは前の結果）。 */
+    @Volatile private var driveCache: Triple<Long, Long, List<TimelineItem>>? = null
+
+    fun driveFiles(from: Long, now: Long, fetch: () -> List<TimelineItem>): List<TimelineItem> {
+        driveCache?.let { (f, at, list) -> if (f == from && now - at < 5 * 60_000) return list }
+        return runCatching(fetch).getOrNull()?.also { driveCache = Triple(from, now, it) } ?: driveCache?.third.orEmpty().filter { it.time >= from }
+    }
+
     /** ホームで探した言葉。 */
     fun searches(context: Context, from: Long): List<TimelineItem> =
         SearchLog.read(context.getSharedPreferences("home", Context.MODE_PRIVATE), from).map { TimelineItem(TimelineKind.SEARCH, it.time, it.text) }
@@ -235,6 +291,6 @@ object Timeline {
         fake?.let { return it }
         val from = since(now, days)
         return media(context, from) + pairCalls(callLog(context, from), recordings(context, from)) + line(context, from) +
-            events(context, from, now) + searches(context, from)
+            events(context, from, now) + searches(context, from) + files(context, from)
     }
 }

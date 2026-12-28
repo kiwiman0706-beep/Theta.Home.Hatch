@@ -1186,6 +1186,8 @@ class ScreenshotTest {
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.VIDEO, now - 26 * 60 * m, "VID_1.mp4", img, "video/mp4"),
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.LINE, now - 27 * 60 * m, "仕事", sub = "佐藤：資料ありがとうございます"),
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.SEARCH, now - 15 * m, "保健所 立ち入り 準備"),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.FILE, now - 8 * m, "立ち入り準備チェックリスト", mime = "application/vnd.google-apps.document", sub = "更新 · Google ドキュメント"),
+            app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.FILE, now - 70 * m, "見積書_2026.pdf", mime = "application/pdf", sub = "作成 · Download"),
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.EVENT, app.thetahatch.home.data.Timeline.startOfDay(now) + 9 * 60 * m, "朝礼", sub = "本館 2F", color = 0xFF4F8EF7.toInt(), end = app.thetahatch.home.data.Timeline.startOfDay(now) + 9 * 60 * m + 30 * m, eventId = 1),
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.EVENT, app.thetahatch.home.data.Timeline.startOfDay(now), "保健所立ち入り", color = 0xFFE06A4F.toInt(), end = app.thetahatch.home.data.Timeline.startOfDay(now) + 24 * 60 * m, allDay = true, eventId = 2),
             app.thetahatch.home.data.TimelineItem(app.thetahatch.home.data.TimelineKind.EVENT, app.thetahatch.home.data.Timeline.startOfDay(now) - 24 * 60 * m + 15 * 60 * m, "勤：やえがきクリニック", color = 0xFF7FBF8E.toInt(), end = app.thetahatch.home.data.Timeline.startOfDay(now) - 24 * 60 * m + 18 * 60 * m, eventId = 3),
