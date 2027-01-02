@@ -26,6 +26,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.Text
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -410,7 +411,10 @@ private fun Rail(model: HomeModel, width: Dp, main: Boolean = true, filter: ((St
         horizontalAlignment = if (left) Alignment.Start else Alignment.End,
     ) {
     Column(
-        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 8.dp),
+        Modifier.weight(1f)
+            // START の側の端に入る高さ（上下の余白と「＋」の分を引く）。あふれたタブを反対側へ回すのに使う
+            .then(if (main) Modifier.onSizeChanged { model.railCapacity = with(density) { it.height.toDp().value.toInt() } - 20 - 49 } else Modifier)
+            .verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 8.dp),
         horizontalAlignment = if (left) Alignment.Start else Alignment.End,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -636,6 +640,7 @@ private fun shortcut(model: HomeModel, t: TabSpec) = model.keyOf(t)?.let { "Alt+
 @Composable
 private fun RailTab(model: HomeModel, reorder: ReorderState, id: String, label: String, group: Int, active: Boolean, shortcut: String?, left: Boolean) {
     val p = LocalPalette.current
+    val density = LocalDensity.current
     // NOTE は札が群の色なので、印と名前は紺で
     val groupColor = if (p.style == "note") p.fg else p.group(group)
     val bandColor = p.group(group)
@@ -653,6 +658,7 @@ private fun RailTab(model: HomeModel, reorder: ReorderState, id: String, label: 
     Box(
         Modifier
             .width(40.dp)
+            .onSizeChanged { model.railHeights[id] = with(density) { it.height.toDp().value.toInt() } }
             // 長押し→ドラッグで並べ替え。動かさずに離すとメニュー
             .reorderable(reorder, id, "tab", p.accent, onMenu = { menu = true }) { from, to -> model.moveTabTo(from, to) }
             // NOTE：どのタブも群の色の淡い札、選んだものは濃く

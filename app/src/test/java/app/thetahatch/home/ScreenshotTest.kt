@@ -1015,7 +1015,7 @@ class ScreenshotTest {
         shot("home-layout")
     }
 
-    /** 開いた画面では両側にタブ：カテゴリーは START と反対側（左）、ほかは右。長押しで反対側へ。閉じた画面では片側。 */
+    /** 開いた画面では両側にタブ：並びの順に START の側（右）へ詰め、入りきらない分を左へ。長押しで反対側へ。閉じた画面では片側。 */
     @Test
     @Config(qualifiers = "w904dp-h1100dp-xhdpi")
     fun railsBoth() {
@@ -1031,8 +1031,18 @@ class ScreenshotTest {
         val tools = m.tabs.first { it.label == "ツール" }.id
         val work = m.tabs.first { it.kind == TabKind.BOARD }.id
         org.junit.Assert.assertTrue(m.railsBoth())
+        // 右に入りきらない後ろの方（ここでは最後に足したツール）は左へ。いちばん上のタブはいつも右上
         org.junit.Assert.assertTrue(m.tabOnLeft(tools))
         org.junit.Assert.assertFalse(m.tabOnLeft(work))
+        scenario!!.onActivity {
+            // 右に 1 つしか入らないとき：先頭は右のまま、後ろは左へ
+            val shown = m.tabs.filter { m.shownHere(it.id) }
+            val cap = m.railCapacity
+            m.railCapacity = (m.railHeights[shown.first().id] ?: 110) + 5
+            org.junit.Assert.assertFalse(m.tabOnLeft(shown.first().id))
+            org.junit.Assert.assertTrue(shown.drop(1).all { m.tabOnLeft(it.id) })
+            m.railCapacity = cap
+        }
         compose.onNodeWithContentDescription("ツール").performClick()
         compose.mainClock.advanceTimeBy(600)
         shot("rails-both")

@@ -110,6 +110,8 @@ class IconStyleTest {
         assertEquals(Color.WHITE, c.getPixel(48, 48))
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val fam = IconStyle.fullFamily("gazee")
+        // ほかの試験が残した絵があれば消してから（順番で結果が変わらないように）
+        IconStyle.glyphFile(ctx, fam, "MIC").delete()
         org.junit.Assert.assertNull(IconStyle.glyphArt(ctx, fam, "MIC", 1))
         IconStyle.glyphFile(ctx, fam, "MIC").outputStream().use { c.compress(Bitmap.CompressFormat.PNG, 100, it) }
         org.junit.Assert.assertNotNull(IconStyle.glyphArt(ctx, fam, "MIC", 2))

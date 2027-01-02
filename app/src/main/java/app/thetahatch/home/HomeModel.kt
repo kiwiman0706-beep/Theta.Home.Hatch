@@ -1742,13 +1742,38 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** この画面で両側にタブを出すか。 */
     fun railsBoth(): Boolean = railMode == "both" || railMode == "auto" && profile == "wide"
 
+    /** 端のタブの高さ（dp。測れたもの）と、START の側の端に入る高さ。両側のときの振り分けに使う。 */
+    val railHeights = mutableStateMapOf<String, Int>()
+    var railCapacity by mutableStateOf(0)
+
+    /**
+     * 両側のとき、START の側に入りきらないで反対側へ回すタブ。
+     * 並びの順に START の側へ詰め、あふれたところから後ろを反対側へ（いちばん上のタブはいつも同じ場所に）。
+     * 長押しで左右を決めたタブは、その側のまま。
+     */
+    fun railOverflow(): Set<String> {
+        val cap = railCapacity
+        if (cap <= 0) return emptySet()
+        var used = 0
+        var over = false
+        val out = HashSet<String>()
+        tabs.filter { shownHere(it.id) }.forEach { t ->
+            val h = (railHeights[t.id] ?: 110) + 5
+            when (opts(t.id).side) {
+                "left", "right" -> if ((opts(t.id).side == "left") == railLeft) used += h
+                else -> if (!over && used + h <= cap) used += h else { over = true; out += t.id }
+            }
+        }
+        return out
+    }
+
     /** そのタブを左側に出すか（片側のときは START の側）。 */
     fun tabOnLeft(id: String?): Boolean {
         if (id == null || !railsBoth()) return railLeft
         return when (opts(id).side) {
             "left" -> true
             "right" -> false
-            else -> if (tab(id)?.kind == TabKind.CATEGORY) !railLeft else railLeft
+            else -> if (id in railOverflow()) !railLeft else railLeft
         }
     }
 
